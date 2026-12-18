@@ -3,347 +3,438 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dungeon Dice Monsters Online</title>
+  <title>Dice Dungeon Online</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #334155;
-      --border: #475569;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #0b1120;
+      --panel: #111c33;
+      --panel-2: #1b2a47;
+      --panel-3: #243659;
+      --border: #2e4470;
+      --text: #f1f5f9;
+      --muted: #8da2c0;
       --p1: #38bdf8;
-      --p2: #f87171;
-      --accent: #eab308;
-      --ok: #22c55e;
+      --p2: #fb7185;
+      --gold: #facc15;
+      --ok: #4ade80;
+      --bad: #f87171;
+      --cell: 40px;
+      --gap: 3px;
     }
 
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at 50% 0%, #15254a 0%, var(--bg) 60%);
       color: var(--text);
-      height: 100vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-    }
-
-    header {
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-    }
-
-    .badge {
-      font-size: 12px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--panel-2);
-      color: var(--text);
-    }
-
-    .badge.live {
-      background: rgba(34, 197, 94, 0.2);
-      color: #86efac;
-      border: 1px solid rgba(34, 197, 94, 0.4);
-    }
-
-    .main {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-    }
-
-    .arena {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-      gap: 10px;
-      overflow: auto;
-    }
-
-    .hud {
-      width: 100%;
-      max-width: 780px;
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 10px;
-      align-items: center;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-    }
-
-    .dm-box { font-size: 13px; }
-    .dm-box.right { text-align: right; }
-    .hp-bar {
-      height: 8px;
-      background: #0f172a;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 4px;
-    }
-    .hp-fill.p1 { background: var(--p1); height: 100%; }
-    .hp-fill.p2 { background: var(--p2); height: 100%; }
-
-    .turn-center {
-      text-align: center;
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(13, 44px);
-      grid-template-rows: repeat(13, 44px);
-      gap: 3px;
-      background: #020617;
-      padding: 8px;
-      border-radius: 12px;
-      border: 2px solid var(--border);
-    }
-
-    .cell {
-      width: 44px;
-      height: 44px;
-      border-radius: 6px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-      font-size: 11px;
-      user-select: none;
-    }
-
-    .cell.dungeon-p1 { background: rgba(56, 189, 248, 0.22); border-color: var(--p1); }
-    .cell.dungeon-p2 { background: rgba(248, 113, 113, 0.22); border-color: var(--p2); }
-    .cell.preview-ok { outline: 2px solid #facc15; background: rgba(250, 204, 21, 0.25); }
-    .cell.targetable { outline: 2px solid #4ade80; }
-    .cell.selected { outline: 2px solid #fff; z-index: 2; }
-
-    .dm-token { font-weight: 800; font-size: 11px; }
-    .monster-name { font-weight: 700; font-size: 10px; line-height: 1.05; text-align: center; }
-    .monster-stats { font-size: 9px; opacity: 0.9; }
-    .owner-p1 { color: #7dd3fc; }
-    .owner-p2 { color: #fca5a5; }
-
-    .controls {
-      width: 100%;
-      max-width: 780px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .dice-row { display: flex; gap: 6px; align-items: center; }
-    .die {
-      width: 38px;
-      height: 38px;
-      border-radius: 8px;
-      background: #f8fafc;
-      color: #0f172a;
-      font-weight: 800;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .crests { font-size: 12.5px; color: #fde047; font-weight: 600; }
-
-    .sidebar {
-      width: 340px;
-      background: var(--panel);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-
-    .section {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .section h3 {
-      margin: 0 0 8px 0;
-      font-size: 12px;
-      text-transform: uppercase;
-      color: var(--muted);
-      letter-spacing: 0.04em;
-    }
-
-    .row { display: flex; gap: 6px; margin-bottom: 6px; }
-    .row:last-child { margin-bottom: 0; }
-
-    input, select {
-      flex: 1;
-      min-width: 0;
-      padding: 7px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
-      font-size: 13px;
     }
 
     button {
-      padding: 7px 11px;
-      border-radius: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--panel-2);
       color: var(--text);
-      font-size: 12.5px;
+      font: inherit;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: filter .12s, transform .06s, background .12s;
     }
-    button:hover:not(:disabled) { filter: brightness(1.12); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:hover:not(:disabled) { filter: brightness(1.18); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: .4; cursor: not-allowed; }
     button.primary { background: #2563eb; border-color: #3b82f6; }
-    button.gold { background: #ca8a04; border-color: #eab308; color: #0f172a; }
+    button.gold { background: linear-gradient(#fde047, #eab308); border-color: #fde047; color: #1c1917; }
+    button.danger { background: #9f1239; border-color: #e11d48; }
+    button.ghost { background: transparent; }
+    button.big { font-size: 15px; padding: 11px 14px; width: 100%; }
 
-    .players-list {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      max-height: 120px;
-      overflow-y: auto;
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0a1328;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
     }
 
-    .player-item {
+    /* ---------- header ---------- */
+    header {
+      background: rgba(17, 28, 51, .9);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      font-size: 12.5px;
-      padding: 5px 8px;
-      border-radius: 6px;
-      background: #0f172a;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
     }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; flex-wrap: wrap; }
+    .badge {
+      font-size: 12px; font-weight: 600;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--panel-2); color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .badge.live { background: rgba(34,197,94,.15); color: #86efac; border-color: rgba(34,197,94,.45); }
+    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    .chat-section {
+    /* ---------- layout ---------- */
+    .main {
       flex: 1;
-      display: flex;
-      flex-direction: column;
       min-height: 0;
-      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr) 290px;
+      grid-template-rows: minmax(0, 1fr);
+      gap: 10px;
+      padding: 10px;
     }
-
-    .log {
-      flex: 1;
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-height: 0;
       overflow-y: auto;
-      font-size: 12px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      margin-bottom: 8px;
     }
+    .section { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .section:last-child { border-bottom: none; }
+    .section h3 {
+      margin: 0 0 8px; font-size: 11px; text-transform: uppercase;
+      color: var(--muted); letter-spacing: .06em;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .row { display: flex; gap: 6px; margin-bottom: 6px; }
+    .row:last-child { margin-bottom: 0; }
 
-    .log-sys { color: var(--muted); font-style: italic; }
+    /* ---------- turn / DM ---------- */
+    .turn-card {
+      border-radius: 10px; padding: 10px 12px; text-align: center;
+      background: var(--panel-2); border: 2px solid var(--border);
+    }
+    .turn-card.p1 { border-color: var(--p1); background: rgba(56,189,248,.12); }
+    .turn-card.p2 { border-color: var(--p2); background: rgba(251,113,133,.12); }
+    .turn-title { font-size: 18px; font-weight: 800; }
+    .turn-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .turn-card.mine .turn-sub { color: var(--gold); font-weight: 700; }
 
-    @media (max-width: 900px) {
-      .main { flex-direction: column; }
-      .sidebar { width: 100%; height: 40vh; border-left: none; border-top: 1px solid var(--border); }
-      .grid { grid-template-columns: repeat(13, 28px); grid-template-rows: repeat(13, 28px); }
-      .cell { width: 28px; height: 28px; font-size: 9px; }
+    .dm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .dm-box {
+      font-size: 12px; padding: 6px 8px; border-radius: 8px; background: #0a1328;
+      border-left: 3px solid var(--p1);
+      overflow: hidden;
+    }
+    .dm-box.p2 { border-left-color: var(--p2); }
+    .dm-box .nm { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hearts { font-size: 15px; letter-spacing: 1px; }
+
+    /* ---------- dice ---------- */
+    .dice-row { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
+    .die {
+      width: 58px; height: 58px; border-radius: 12px;
+      background: #f8fafc; color: #0f172a;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: inset 0 -4px 0 #cbd5e1, 0 3px 8px rgba(0,0,0,.4);
+    }
+    .die .ic { font-size: 24px; line-height: 1; }
+    .die .lb { font-size: 9.5px; font-weight: 700; margin-top: 3px; color: #475569; }
+    .die.empty .ic { color: #94a3b8; font-size: 20px; }
+    .die.rolling { animation: shake .09s infinite alternate; }
+    @keyframes shake { from { transform: rotate(-8deg) scale(.95); } to { transform: rotate(8deg) scale(1.05); } }
+
+    .pool { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+    .pool-row {
+      display: flex; align-items: center; gap: 5px; padding: 5px 6px;
+      border-radius: 8px; background: #0a1328; opacity: .6;
+    }
+    .pool-row.active { opacity: 1; outline: 1px solid var(--border); }
+    .pool-tag { font-size: 11px; font-weight: 800; width: 24px; }
+    .pool-tag.p1 { color: var(--p1); } .pool-tag.p2 { color: var(--p2); }
+    .chip {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 3px;
+      font-size: 13px; font-weight: 700; background: var(--panel-2); border-radius: 6px; padding: 3px 0;
+    }
+    .chip.zero { color: #5b6f8f; }
+    .chip.bump { animation: bump .5s; }
+    @keyframes bump { 0% { background: var(--gold); color: #000; } 100% { background: var(--panel-2); } }
+
+    /* ---------- actions ---------- */
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 8px; }
+    .tabs button { padding: 8px 4px; font-size: 12px; }
+    .tabs button.active { background: var(--gold); color: #1c1917; border-color: var(--gold); }
+
+    .shape-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 6px; }
+    .shape-btn {
+      padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      background: #0a1328;
+    }
+    .shape-btn.active { outline: 2px solid var(--gold); background: rgba(250,204,21,.12); }
+    .shape-btn .cost { font-size: 11px; }
+    .mini { display: grid; gap: 1px; }
+    .mini i { width: 9px; height: 9px; border-radius: 2px; background: transparent; }
+    .mini i.on { background: var(--ok); }
+
+    .monster-list { display: flex; flex-direction: column; gap: 5px; }
+    .mon-btn {
+      display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px;
+      text-align: left; background: #0a1328; padding: 6px 8px;
+    }
+    .mon-btn.active { outline: 2px solid var(--gold); background: rgba(250,204,21,.12); }
+    .mon-btn .em { font-size: 24px; text-align: center; }
+    .mon-btn .nm { font-size: 13px; }
+    .mon-btn .st { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .mon-btn .cost { font-size: 12px; }
+
+    .hint {
+      font-size: 13px; line-height: 1.45;
+      background: rgba(250,204,21,.08); border: 1px dashed rgba(250,204,21,.45);
+      color: #fef3c7; border-radius: 8px; padding: 8px 10px;
+    }
+    .info { font-size: 12.5px; line-height: 1.5; color: var(--muted); min-height: 40px; }
+    .info b { color: var(--text); }
+    .kbd { font-family: ui-monospace, monospace; font-size: 11px; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; background: #0a1328; }
+
+    /* ---------- board ---------- */
+    .board-wrap {
+      min-height: 0; min-width: 0; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(13, var(--cell));
+      grid-template-rows: repeat(13, var(--cell));
+      gap: var(--gap);
+      background: #050a17;
+      padding: 8px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      box-shadow: 0 10px 40px rgba(0,0,0,.5);
+      touch-action: manipulation;
+    }
+    .grid.mode-dungeon { cursor: crosshair; }
+    .cell {
+      width: var(--cell); height: var(--cell);
+      border-radius: 6px;
+      background: #121c31;
+      border: 1px solid #1d2a45;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative;
+      user-select: none;
+      cursor: pointer;
+      transition: background .1s;
+    }
+    .cell > * { pointer-events: none; }
+    .cell:hover { border-color: #64748b; }
+    .cell.d-p1 { background: rgba(56,189,248,.24); border-color: rgba(56,189,248,.65); }
+    .cell.d-p2 { background: rgba(251,113,133,.22); border-color: rgba(251,113,133,.65); }
+    .cell.pv-ok { background: rgba(74,222,128,.45) !important; border-color: var(--ok) !important; }
+    .cell.pv-bad { background: rgba(248,113,113,.45) !important; border-color: var(--bad) !important; }
+    .cell.can-summon { box-shadow: inset 0 0 0 2px var(--gold); }
+    .cell.can-move::after {
+      content: attr(data-cost);
+      position: absolute; inset: 22%;
+      border-radius: 50%;
+      background: rgba(56,189,248,.35);
+      border: 2px solid #7dd3fc;
+      display: flex; align-items: center; justify-content: center;
+      font-size: calc(var(--cell) * .26); font-weight: 800; color: #e0f2fe;
+      pointer-events: none;
+    }
+    .cell.can-attack { box-shadow: inset 0 0 0 3px var(--bad); animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { box-shadow: inset 0 0 0 3px rgba(248,113,113,.3); } }
+    .cell.selected { box-shadow: inset 0 0 0 3px #fff !important; z-index: 2; }
+
+    .tok { font-size: calc(var(--cell) * .5); line-height: 1; }
+    .dm-tok {
+      width: 84%; height: 84%; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: calc(var(--cell) * .48);
+      border: 3px solid var(--p1); background: rgba(56,189,248,.25);
+    }
+    .dm-tok.p2 { border-color: var(--p2); background: rgba(251,113,133,.25); }
+    .mon { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 5px; }
+    .mon.o-p1 { background: rgba(56,189,248,.42); box-shadow: inset 0 0 0 2px var(--p1); }
+    .mon.o-p2 { background: rgba(251,113,133,.42); box-shadow: inset 0 0 0 2px var(--p2); }
+    .mon.spent .tok { filter: grayscale(.8); opacity: .65; }
+    .mon .atk { font-size: calc(var(--cell) * .22); font-weight: 800; line-height: 1; margin-top: 1px; }
+    .hpbar { width: 80%; height: 3px; border-radius: 2px; background: rgba(0,0,0,.5); margin-top: 2px; overflow: hidden; }
+    .hpbar i { display: block; height: 100%; background: var(--ok); }
+
+    /* ---------- right sidebar ---------- */
+    .players-list { display: flex; flex-direction: column; gap: 4px; }
+    .player-item {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12.5px; padding: 6px 8px; border-radius: 6px; background: #0a1328;
+    }
+    .role-tag { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--panel-3); }
+    .role-tag.P1 { background: rgba(56,189,248,.25); color: #7dd3fc; }
+    .role-tag.P2 { background: rgba(251,113,133,.25); color: #fda4af; }
+    .chat-section { flex: 1; display: flex; flex-direction: column; min-height: 180px; }
+    .log {
+      flex: 1; overflow-y: auto; font-size: 12px;
+      display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; min-height: 80px;
+    }
+    .log-sys { color: var(--muted); }
+    .log-sys .t { opacity: .6; margin-right: 4px; }
+
+    /* ---------- toast / modal / overlay ---------- */
+    .toasts { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 50; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+    .toast {
+      background: #7f1d1d; border: 1px solid #f87171; color: #fff;
+      padding: 9px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,.5);
+      animation: tin .2s ease-out;
+    }
+    .toast.info { background: #1e3a8a; border-color: #60a5fa; }
+    @keyframes tin { from { opacity: 0; transform: translateY(-8px); } }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(2,6,23,.75); z-index: 40;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      width: min(760px, 100%); max-height: 100%; display: flex; flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+    .modal-head h2 { margin: 0; font-size: 19px; }
+    .modal-body { padding: 6px 20px 18px; overflow-y: auto; font-size: 14px; line-height: 1.6; }
+    .modal-body h4 { margin: 16px 0 6px; color: var(--gold); font-size: 14.5px; }
+    .modal-body ol, .modal-body ul { margin: 4px 0; padding-left: 20px; }
+    .modal-body table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 6px 0; }
+    .modal-body th, .modal-body td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; }
+    .modal-body th { background: var(--panel-2); }
+    .win-card { text-align: center; padding: 26px 30px; }
+    .win-card .big { font-size: 54px; }
+    .win-card h2 { margin: 8px 0 4px; font-size: 26px; }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 1180px) {
+      .main { grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: calc(100vh - 80px) auto; overflow-y: auto; }
+      .right { grid-column: 1 / -1; max-height: 340px; }
+    }
+    @media (max-width: 760px) {
+      body { overflow: auto; display: block; height: auto; }
+      .main { display: flex; flex-direction: column; overflow: visible; min-height: auto; }
+      .main > * { flex-shrink: 0; }
+      .grid { padding: 4px; }
+      .board-wrap { order: -1; overflow: visible; }
+      .panel { overflow: visible; }
+      .right { max-height: none; }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <span>🎲 Dungeon Dice Monsters</span>
+      <span>🎲 Dice Dungeon</span>
       <span id="roomBadge" class="badge">Chưa có phòng</span>
       <span id="connBadge" class="badge">Offline</span>
     </div>
-    <div class="row" style="margin:0;">
-      <button id="btnReset">Ván mới</button>
+    <div class="header-actions">
+      <button id="btnRules" class="gold">📖 Luật chơi</button>
+      <button id="btnReset">↻ Ván mới</button>
       <button id="btnNewRoom" class="primary">+ Tạo phòng mới</button>
     </div>
   </header>
 
   <div class="main">
-    <div class="arena">
-      <div class="hud">
-        <div class="dm-box">
-          <div>DM P1 (Xanh): <strong id="hpP1">3</strong> HP</div>
-          <div class="hp-bar"><div id="barP1" class="hp-fill p1" style="width:100%"></div></div>
-        </div>
-        <div class="turn-center" id="turnBanner">Lượt: P1</div>
-        <div class="dm-box right">
-          <div>DM P2 (Đỏ): <strong id="hpP2">3</strong> HP</div>
-          <div class="hp-bar"><div id="barP2" class="hp-fill p2" style="width:100%"></div></div>
-        </div>
-      </div>
-
-      <div id="grid" class="grid"></div>
-
-      <div class="controls">
-        <div class="dice-row">
-          <button id="btnRoll" class="gold">Tung xúc xắc</button>
-          <div class="die" id="die1">-</div>
-          <div class="die" id="die2">-</div>
-          <div class="die" id="die3">-</div>
-        </div>
-
-        <div class="crests" id="crestsText">S:0 | M:0 | A:0 | P:0</div>
-
-        <div class="row" style="margin:0;">
-          <select id="shapeSelect">
-            <option value="line3">Dungeon: Thanh 3 (1 S)</option>
-            <option value="L3">Dungeon: Chữ L (1 S)</option>
-            <option value="T4">Dungeon: Chữ T (2 S)</option>
-          </select>
-          <button id="btnTogglePlace">Đặt ô</button>
-          <select id="monsterSelect">
-            <option value="imp">Imp (Lv1 · 20/15 · 1S)</option>
-            <option value="knight">Knight (Lv2 · 35/25 · 2S)</option>
-            <option value="dragon">Dragon (Lv3 · 50/35 · 3S)</option>
-          </select>
-          <button id="btnSummon">Triệu hồi</button>
-          <button id="btnEndTurn" class="primary">Kết thúc lượt</button>
-        </div>
-      </div>
-    </div>
-
-    <aside class="sidebar">
+    <!-- ===== Left: game controls ===== -->
+    <aside class="panel left">
       <div class="section">
-        <h3>Mời bạn vào phòng</h3>
+        <div id="turnCard" class="turn-card">
+          <div id="turnTitle" class="turn-title">Lượt của P1</div>
+          <div id="turnSub" class="turn-sub"></div>
+        </div>
+        <div class="dm-row">
+          <div class="dm-box p1">
+            <div class="nm" id="nameP1">👑 P1</div>
+            <div class="hearts" id="heartsP1"></div>
+          </div>
+          <div class="dm-box p2">
+            <div class="nm" id="nameP2">👑 P2</div>
+            <div class="hearts" id="heartsP2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Xúc xắc <span>⭐⭐👣👣⚔️🛡️</span></h3>
+        <div class="dice-row">
+          <div class="die empty" id="die0"><span class="ic">?</span><span class="lb"></span></div>
+          <div class="die empty" id="die1"><span class="ic">?</span><span class="lb"></span></div>
+          <div class="die empty" id="die2"><span class="ic">?</span><span class="lb"></span></div>
+        </div>
+        <button id="btnRoll" class="gold big">🎲 Tung xúc xắc</button>
+        <div class="pool">
+          <div class="pool-row" id="poolP1"></div>
+          <div class="pool-row" id="poolP2"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Hành động</h3>
+        <div class="tabs">
+          <button data-mode="dungeon">🧱 Mở ô</button>
+          <button data-mode="summon">✨ Triệu hồi</button>
+          <button data-mode="move">⚔️ Đi / Đánh</button>
+        </div>
+
+        <div id="paneDungeon" class="pane">
+          <div id="shapeList" class="shape-list"></div>
+          <button id="btnRotate" style="width:100%">⟳ Xoay hình <span class="kbd">R</span> / chuột phải</button>
+        </div>
+        <div id="paneSummon" class="pane">
+          <div id="monsterList" class="monster-list"></div>
+        </div>
+        <div id="paneMove" class="pane info">
+          Click quái của bạn để chọn. Ô <b style="color:#7dd3fc">tròn xanh</b> = đi được (số = 👣 tốn), ô <b style="color:#f87171">viền đỏ</b> = tấn công được.
+        </div>
+      </div>
+
+      <div class="section">
+        <div id="hint" class="hint"></div>
+      </div>
+
+      <div class="section">
+        <h3>Thông tin ô</h3>
+        <div id="info" class="info">Rê chuột lên một ô để xem.</div>
+      </div>
+
+      <div class="section" style="margin-top:auto;">
+        <button id="btnEndTurn" class="primary big">Kết thúc lượt ➜</button>
+      </div>
+    </aside>
+
+    <!-- ===== Center: board ===== -->
+    <section class="board-wrap" id="boardWrap">
+      <div id="grid" class="grid"></div>
+    </section>
+
+    <!-- ===== Right: room & chat ===== -->
+    <aside class="panel right">
+      <div class="section">
+        <h3>Mời bạn chơi</h3>
         <div class="row">
-          <input id="roomInput" type="text" placeholder="Mã phòng, vd: D-244478" />
-          <button id="btnJoin">Vào</button>
+          <button id="btnCopyLink" class="primary" style="flex:1;">🔗 Sao chép link mời</button>
+          <button id="btnCopyCode">Mã</button>
         </div>
         <div class="row">
-          <button id="btnCopyLink" class="primary" style="flex:1;">Sao chép link mời</button>
-          <button id="btnCopyCode">Copy mã</button>
+          <input id="roomInput" type="text" placeholder="Nhập mã phòng, vd: D-244478" />
+          <button id="btnJoin">Vào</button>
         </div>
       </div>
 
@@ -356,11 +447,11 @@
       </div>
 
       <div class="section">
-        <h3>Người chơi (<span id="playerCount">0</span>)</h3>
+        <h3>Người chơi <span id="playerCount">0</span></h3>
         <div id="playersList" class="players-list"></div>
       </div>
 
-      <div class="chat-section">
+      <div class="section chat-section">
         <h3>Nhật ký & Chat</h3>
         <div id="log" class="log"></div>
         <div class="row">
@@ -371,31 +462,133 @@
     </aside>
   </div>
 
+  <div class="toasts" id="toasts"></div>
+
+  <!-- ===== Rules modal ===== -->
+  <div class="overlay" id="rulesOverlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+      <div class="modal-head">
+        <h2 id="rulesTitle">📖 Luật chơi Dice Dungeon</h2>
+        <button id="btnCloseRules" class="ghost">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <h4>🎯 Mục tiêu</h4>
+        <p>Mỗi người có một <b>Dungeon Master 👑</b> với <b>3 ❤️</b>. Mở đường dungeon về phía đối thủ, triệu hồi quái, đưa quái tới <b>sát cạnh 👑 của địch</b> và tấn công. Ai làm 👑 địch mất hết ❤️ trước thì thắng.</p>
+
+        <h4>🔄 Một lượt chơi</h4>
+        <ol>
+          <li><b>Tung xúc xắc</b> (bắt buộc, mỗi lượt 1 lần): 3 viên, mỗi viên có 6 mặt <b>⭐ ⭐ 👣 👣 ⚔️ 🛡️</b>. Mỗi mặt ra được cộng 1 huy hiệu vào <b>kho</b> của bạn. Huy hiệu không dùng sẽ <b>được giữ lại</b> cho các lượt sau.</li>
+          <li><b>Hành động</b> bằng huy hiệu trong kho, theo thứ tự nào cũng được, bao nhiêu lần cũng được (miễn còn đủ huy hiệu).</li>
+          <li>Bấm <b>Kết thúc lượt</b>.</li>
+        </ol>
+
+        <h4>🏅 Huy hiệu</h4>
+        <table>
+          <tr><th>Huy hiệu</th><th>Dùng để</th></tr>
+          <tr><td>⭐ Triệu hồi</td><td>Mở thêm ô dungeon và triệu hồi quái.</td></tr>
+          <tr><td>👣 Di chuyển</td><td>1 👣 = quái đi 1 ô.</td></tr>
+          <tr><td>⚔️ Tấn công</td><td>1 ⚔️ = 1 đòn tấn công.</td></tr>
+          <tr><td>🛡️ Phòng thủ</td><td>Khi quái của bạn bị đánh, game <b>tự động</b> dùng 1 🛡️ để giảm sát thương.</td></tr>
+        </table>
+
+        <h4>🧱 Mở dungeon (tab “Mở ô”)</h4>
+        <ul>
+          <li>Chọn một hình, rê chuột lên bàn để xem trước: <b style="color:#4ade80">xanh lá</b> = đặt được, <b style="color:#f87171">đỏ</b> = không được. Click để đặt.</li>
+          <li>Hình phải <b>chạm cạnh</b> (không tính chéo) ít nhất một ô dungeon của bạn, nằm trong bàn và không đè lên ô đã có.</li>
+          <li>Xoay hình bằng phím <span class="kbd">R</span>, chuột phải, hoặc nút ⟳.</li>
+          <li>Chi phí: hình 3 ô = 1 ⭐, hình 4 ô = 2 ⭐, hình 5 ô = 3 ⭐.</li>
+        </ul>
+
+        <h4>✨ Triệu hồi (tab “Triệu hồi”)</h4>
+        <ul>
+          <li>Chọn quái rồi click một <b>ô dungeon trống của bạn</b> (có viền vàng). Chi phí ⭐ = cấp (Lv) của quái.</li>
+        </ul>
+        <table>
+          <tr><th>Quái</th><th>Lv / ⭐</th><th>ATK</th><th>DEF</th><th>HP</th></tr>
+          <tbody id="rulesMonsters"></tbody>
+        </table>
+
+        <h4>👣 Di chuyển & ⚔️ Tấn công (tab “Đi / Đánh”)</h4>
+        <ul>
+          <li>Click quái của bạn để chọn. Quái chỉ đi trên <b>ô dungeon</b> (của ai cũng được), theo 4 hướng, không đi xuyên qua quân khác. Mỗi ô tốn 1 👣.</li>
+          <li>Quái tấn công mục tiêu ở <b>ô kề cạnh</b>, tốn 1 ⚔️. Mỗi quái tấn công <b>tối đa 1 lần/lượt</b> (quái đã đánh sẽ bị mờ).</li>
+          <li>Sát thương = ATK của quái tấn công. Nếu đối thủ còn 🛡️, game tự dùng 1 🛡️ và sát thương giảm còn <b>ATK − DEF</b> (tối thiểu 0). HP về 0 thì quái bị loại.</li>
+          <li>Đánh vào <b>👑 Dungeon Master</b> địch: −1 ❤️ (không chặn được bằng 🛡️).</li>
+        </ul>
+
+        <h4>🌐 Chơi online</h4>
+        <ul>
+          <li>Mở trang là tự tạo phòng. Bấm <b>Sao chép link mời</b> và gửi cho bạn. Người vào đầu tiên là <b>P2</b>, những người sau là khán giả.</li>
+          <li>Khi chưa có P2, bạn <b>điều khiển luôn cả hai bên</b>: dùng để chơi thử, hoặc 2 người chơi chung 1 máy.</li>
+        </ul>
+
+        <h4>⌨️ Phím tắt</h4>
+        <p><span class="kbd">R</span> xoay hình · <span class="kbd">Esc</span> huỷ chọn / về tab Đi-Đánh · <span class="kbd">?</span> mở luật chơi</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Winner overlay ===== -->
+  <div class="overlay" id="winOverlay">
+    <div class="modal win-card" style="width:min(420px,100%)">
+      <div class="big">🏆</div>
+      <h2 id="winTitle">P1 chiến thắng!</h2>
+      <p id="winSub" style="color:var(--muted)"></p>
+      <div class="row" style="justify-content:center;margin-top:14px;">
+        <button id="btnWinReset" class="gold">↻ Chơi ván mới</button>
+        <button id="btnWinClose">Xem bàn cờ</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    /* =====================================================================
+       Config
+       ===================================================================== */
     const SIZE = 13;
-    const CREST_FACES = ["S", "M", "A", "P"];
+    const DICE_FACES = ["S", "S", "M", "M", "A", "D"];
+    const CREST = {
+      S: { icon: "⭐", name: "Triệu hồi" },
+      M: { icon: "👣", name: "Di chuyển" },
+      A: { icon: "⚔️", name: "Tấn công" },
+      D: { icon: "🛡️", name: "Phòng thủ" }
+    };
+    const CREST_KEYS = ["S", "M", "A", "D"];
     const MONSTERS = {
-      imp: { name: "Imp", lv: 1, atk: 20, def: 15, cost: 1 },
-      knight: { name: "Knight", lv: 2, atk: 35, def: 25, cost: 2 },
-      dragon: { name: "Dragon", lv: 3, atk: 50, def: 35, cost: 3 }
+      imp:    { name: "Imp",    icon: "👺", lv: 1, cost: 1, atk: 20, def: 10, hp: 30 },
+      knight: { name: "Knight", icon: "🤺", lv: 2, cost: 2, atk: 30, def: 20, hp: 50 },
+      golem:  { name: "Golem",  icon: "🗿", lv: 2, cost: 2, atk: 20, def: 30, hp: 70 },
+      dragon: { name: "Dragon", icon: "🐉", lv: 3, cost: 3, atk: 45, def: 25, hp: 80 }
     };
     const SHAPES = {
-      line3: { cost: 1, cells: [[0,0],[1,0],[2,0]] },
-      L3: { cost: 1, cells: [[0,0],[0,1],[1,1]] },
-      T4: { cost: 2, cells: [[0,0],[1,0],[2,0],[1,1]] }
+      I3:   { name: "Thanh 3", cost: 1, cells: [[0,0],[1,0],[2,0]] },
+      L3:   { name: "Góc 3",   cost: 1, cells: [[0,0],[0,1],[1,1]] },
+      I4:   { name: "Thanh 4", cost: 2, cells: [[0,0],[1,0],[2,0],[3,0]] },
+      L4:   { name: "Chữ L",   cost: 2, cells: [[0,0],[0,1],[0,2],[1,2]] },
+      T4:   { name: "Chữ T",   cost: 2, cells: [[0,0],[1,0],[2,0],[1,1]] },
+      Z4:   { name: "Chữ Z",   cost: 2, cells: [[0,0],[1,0],[1,1],[2,1]] },
+      X5:   { name: "Chữ thập",cost: 3, cells: [[1,0],[0,1],[1,1],[2,1],[1,2]] },
+      I5:   { name: "Thanh 5", cost: 3, cells: [[0,0],[1,0],[2,0],[3,0],[4,0]] }
     };
+    const START_DM = { P1: [6, 1], P2: [6, 11] };
+    const MAX_HEARTS = 3;
+    const HOST_ID = "host";
 
+    /* =====================================================================
+       State (host is authoritative; clients receive STATE snapshots)
+       ===================================================================== */
     const state = {
       roomCode: "",
       isHost: false,
       myId: "",
-      myName: `người chơi ${Math.floor(Math.random() * 90) + 10}`,
+      myName: localStorage.getItem("dd_name") || `Người chơi ${Math.floor(Math.random() * 90) + 10}`,
       turn: "P1",
       rolled: false,
-      dice: ["-", "-", "-"],
-      crests: { P1: { S: 0, M: 0, A: 0, P: 0 }, P2: { S: 0, M: 0, A: 0, P: 0 } },
-      hp: { P1: 3, P2: 3 },
-      dmPos: { P1: [6, 1], P2: [6, 11] },
+      rollId: 0,
+      dice: [null, null, null],
+      crests: { P1: emptyCrests(), P2: emptyCrests() },
+      hp: { P1: MAX_HEARTS, P2: MAX_HEARTS },
+      dmPos: { P1: [...START_DM.P1], P2: [...START_DM.P2] },
       dungeon: {},
       monsters: {},
       winner: null,
@@ -406,26 +599,42 @@
     let hostConn = null;
     const clientConns = {};
 
-    let mode = "select";
+    // local UI state (not synced)
+    let mode = "move";            // "dungeon" | "summon" | "move"
+    let selShape = "I3";
+    let rot = 0;
+    let selMonster = "imp";
     let selectedCell = null;
     let hoverCell = null;
+    let lastPointerType = "mouse";
+    let shownRollId = 0;
+    let winDismissedFor = null;
 
-    const gridEl = document.getElementById("grid");
-    const nameInput = document.getElementById("nameInput");
-    const roomInput = document.getElementById("roomInput");
-    const logEl = document.getElementById("log");
-    nameInput.value = state.myName;
+    const $ = (id) => document.getElementById(id);
+    const gridEl = $("grid");
+    const logEl = $("log");
+    $("nameInput").value = state.myName;
 
+    function emptyCrests() { return { S: 0, M: 0, A: 0, D: 0 }; }
     const keyOf = (x, y) => `${x},${y}`;
+    const other = (r) => (r === "P1" ? "P2" : "P1");
     const genCode = () => `D-${Math.floor(100000 + Math.random() * 900000)}`;
-    const peerIdOf = (code) => `ddm-v1-${code.toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
-    const nowTime = () => new Date().toTimeString().slice(0, 8);
+    const peerIdOf = (code) => `ddm-v2-${code.toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
+    const nowTime = () => new Date().toTimeString().slice(0, 5);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const inBounds = (x, y) => x >= 0 && y >= 0 && x < SIZE && y < SIZE;
+    const isAdjacent = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
+    const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
 
+    /* =====================================================================
+       Log / toast
+       ===================================================================== */
     function addLog(text, sys = true, sender = "") {
       const div = document.createElement("div");
       if (sys) {
         div.className = "log-sys";
-        div.textContent = `[${nowTime()}] ${text}`;
+        div.innerHTML = `<span class="t">${nowTime()}</span>`;
+        div.appendChild(document.createTextNode(text));
       } else {
         const b = document.createElement("strong");
         b.textContent = `${sender}: `;
@@ -436,470 +645,926 @@
       logEl.scrollTop = logEl.scrollHeight;
     }
 
+    function toast(text, kind = "err") {
+      const el = document.createElement("div");
+      el.className = `toast ${kind === "info" ? "info" : ""}`;
+      el.textContent = text;
+      $("toasts").appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    /* =====================================================================
+       Rules / geometry
+       ===================================================================== */
     function initBoardState() {
       state.turn = "P1";
       state.rolled = false;
-      state.dice = ["-", "-", "-"];
-      state.crests = {
-        P1: { S: 0, M: 0, A: 0, P: 0 },
-        P2: { S: 0, M: 0, A: 0, P: 0 }
-      };
-      state.hp = { P1: 3, P2: 3 };
-      state.dmPos = { P1: [6, 1], P2: [6, 11] };
-      state.dungeon = {
-        [keyOf(6, 1)]: "P1",
-        [keyOf(6, 11)]: "P2"
-      };
+      state.dice = [null, null, null];
+      state.crests = { P1: emptyCrests(), P2: emptyCrests() };
+      state.hp = { P1: MAX_HEARTS, P2: MAX_HEARTS };
+      state.dmPos = { P1: [...START_DM.P1], P2: [...START_DM.P2] };
+      state.dungeon = { [keyOf(...START_DM.P1)]: "P1", [keyOf(...START_DM.P2)]: "P2" };
       state.monsters = {};
       state.winner = null;
       selectedCell = null;
-      mode = "select";
+      mode = "move";
     }
 
-    function myRole() {
-      return state.players[state.myId]?.role || "S";
+    function rotatedCells(shapeKey, r) {
+      let cells = SHAPES[shapeKey].cells.map((c) => [...c]);
+      for (let i = 0; i < ((r % 4) + 4) % 4; i++) cells = cells.map(([x, y]) => [-y, x]);
+      const mx = Math.min(...cells.map((c) => c[0]));
+      const my = Math.min(...cells.map((c) => c[1]));
+      return cells.map(([x, y]) => [x - mx, y - my]);
     }
 
-    function assignRole() {
-      const used = new Set(Object.values(state.players).map((p) => p.role));
-      if (!used.has("P1")) return "P1";
-      if (!used.has("P2")) return "P2";
-      return "S";
+    // Shape is anchored on the cell nearest its centre, so the preview sits under the cursor.
+    function shapeCoords(shapeKey, r, ax, ay) {
+      const cells = rotatedCells(shapeKey, r);
+      const cx = Math.max(...cells.map((c) => c[0])) / 2;
+      const cy = Math.max(...cells.map((c) => c[1])) / 2;
+      let pivot = cells[0], best = Infinity;
+      for (const c of cells) {
+        const d = (c[0] - cx) ** 2 + (c[1] - cy) ** 2;
+        if (d < best) { best = d; pivot = c; }
+      }
+      return cells.map(([x, y]) => [ax + x - pivot[0], ay + y - pivot[1]]);
+    }
+
+    function placementError(coords, role) {
+      let touchesOwn = false;
+      for (const [x, y] of coords) {
+        if (!inBounds(x, y)) return "Hình bị tràn ra ngoài bàn cờ.";
+        if (state.dungeon[keyOf(x, y)]) return "Hình đè lên ô dungeon đã có.";
+        for (const [dx, dy] of DIRS) if (state.dungeon[keyOf(x + dx, y + dy)] === role) touchesOwn = true;
+      }
+      return touchesOwn ? null : "Hình phải chạm cạnh một ô dungeon của bạn.";
+    }
+
+    function dmAt(x, y) {
+      for (const r of ["P1", "P2"]) if (state.dmPos[r][0] === x && state.dmPos[r][1] === y) return r;
+      return null;
+    }
+    const occupied = (x, y) => !!state.monsters[keyOf(x, y)] || !!dmAt(x, y);
+
+    // BFS over dungeon tiles from a monster; returns Map(key -> steps)
+    function reachable(fx, fy) {
+      const dist = new Map();
+      const queue = [[fx, fy, 0]];
+      const seen = new Set([keyOf(fx, fy)]);
+      while (queue.length) {
+        const [x, y, d] = queue.shift();
+        for (const [dx, dy] of DIRS) {
+          const nx = x + dx, ny = y + dy, k = keyOf(nx, ny);
+          if (!inBounds(nx, ny) || seen.has(k)) continue;
+          seen.add(k);
+          if (!state.dungeon[k] || occupied(nx, ny)) continue;
+          dist.set(k, d + 1);
+          queue.push([nx, ny, d + 1]);
+        }
+      }
+      return dist;
+    }
+
+    function roleTaken(role) {
+      return Object.values(state.players).some((p) => p.role === role);
+    }
+
+    // Host plays the empty P2 seat (hot-seat / solo testing).
+    function roleOf(id) {
+      const p = state.players[id];
+      if (!p) return "S";
+      if (id === HOST_ID && p.role === "P1" && state.turn === "P2" && !roleTaken("P2")) return "P2";
+      return p.role;
+    }
+    const actingRole = () => roleOf(state.myId);
+
+    /* Returns an error string, or null if the action is legal. Shared by host & client. */
+    function validate(msg, role) {
+      if (msg.type === "RESET") return role === "S" ? "Khán giả không thể bắt đầu ván mới." : null;
+      if (state.winner) return "Ván đã kết thúc. Bấm “Ván mới” để chơi lại.";
+      if (role === "S") return "Bạn đang là khán giả.";
+      if (role !== state.turn) return `Chưa tới lượt của bạn (đang là lượt ${state.turn}).`;
+      if (msg.type === "ROLL") return state.rolled ? "Bạn đã tung xúc xắc lượt này rồi." : null;
+      if (msg.type === "END_TURN") return null;
+      if (!state.rolled) return "Hãy tung xúc xắc trước đã.";
+      const c = state.crests[role];
+
+      if (msg.type === "PLACE") {
+        const sh = SHAPES[msg.shape];
+        if (!sh) return "Hình không hợp lệ.";
+        if (c.S < sh.cost) return `Cần ${sh.cost} ⭐ để đặt hình này (bạn có ${c.S}).`;
+        return placementError(shapeCoords(msg.shape, msg.rot, msg.x, msg.y), role);
+      }
+      if (msg.type === "SUMMON") {
+        const def = MONSTERS[msg.monster];
+        if (!def) return "Quái không hợp lệ.";
+        if (c.S < def.cost) return `Cần ${def.cost} ⭐ để triệu hồi ${def.name} (bạn có ${c.S}).`;
+        if (state.dungeon[keyOf(msg.x, msg.y)] !== role) return "Chỉ triệu hồi được trên ô dungeon của bạn.";
+        if (occupied(msg.x, msg.y)) return "Ô này đã có quân.";
+        return null;
+      }
+      if (msg.type === "MOVE") {
+        const m = state.monsters[keyOf(msg.fx, msg.fy)];
+        if (!m || m.owner !== role) return "Hãy chọn quái của bạn trước.";
+        if (c.M < 1) return "Bạn không còn 👣 để di chuyển.";
+        const d = reachable(msg.fx, msg.fy).get(keyOf(msg.tx, msg.ty));
+        if (d == null) return "Không tới được ô đó (chỉ đi trên dungeon, không xuyên qua quân khác).";
+        if (d > c.M) return `Cần ${d} 👣 để đi tới đó (bạn có ${c.M}).`;
+        return null;
+      }
+      if (msg.type === "ATTACK") {
+        const a = state.monsters[keyOf(msg.ax, msg.ay)];
+        if (!a || a.owner !== role) return "Hãy chọn quái của bạn trước.";
+        if (a.attacked) return `${a.name} đã tấn công lượt này rồi.`;
+        if (c.A < 1) return "Cần 1 ⚔️ để tấn công.";
+        const t = state.monsters[keyOf(msg.tx, msg.ty)];
+        const isDm = dmAt(msg.tx, msg.ty) === other(role);
+        if (!isDm && !(t && t.owner !== role)) return "Ô đó không có mục tiêu của địch.";
+        if (!isAdjacent([msg.ax, msg.ay], [msg.tx, msg.ty])) return "Mục tiêu phải ở ô kề cạnh (trên/dưới/trái/phải).";
+        return null;
+      }
+      return "Hành động không hợp lệ.";
+    }
+
+    function applyAction(msg, role, name) {
+      const c = state.crests[role];
+      const enemy = other(role);
+      switch (msg.type) {
+        case "ROLL": {
+          const d = [0, 1, 2].map(() => DICE_FACES[Math.floor(Math.random() * DICE_FACES.length)]);
+          state.dice = d;
+          state.rolled = true;
+          state.rollId += 1;
+          d.forEach((f) => { c[f] += 1; });
+          sysLog(`${name} (${role}) tung: ${d.map((f) => CREST[f].icon).join(" ")}`);
+          break;
+        }
+        case "PLACE": {
+          c.S -= SHAPES[msg.shape].cost;
+          shapeCoords(msg.shape, msg.rot, msg.x, msg.y).forEach(([x, y]) => { state.dungeon[keyOf(x, y)] = role; });
+          sysLog(`${role} mở dungeon “${SHAPES[msg.shape].name}”.`);
+          break;
+        }
+        case "SUMMON": {
+          const def = MONSTERS[msg.monster];
+          c.S -= def.cost;
+          state.monsters[keyOf(msg.x, msg.y)] = {
+            owner: role, type: msg.monster, name: def.name, icon: def.icon,
+            atk: def.atk, def: def.def, hp: def.hp, maxHp: def.hp, attacked: false
+          };
+          sysLog(`${role} triệu hồi ${def.icon} ${def.name}.`);
+          break;
+        }
+        case "MOVE": {
+          const fk = keyOf(msg.fx, msg.fy), tk = keyOf(msg.tx, msg.ty);
+          const d = reachable(msg.fx, msg.fy).get(tk);
+          c.M -= d;
+          state.monsters[tk] = state.monsters[fk];
+          delete state.monsters[fk];
+          break;
+        }
+        case "ATTACK": {
+          const a = state.monsters[keyOf(msg.ax, msg.ay)];
+          c.A -= 1;
+          a.attacked = true;
+          if (dmAt(msg.tx, msg.ty) === enemy) {
+            state.hp[enemy] -= 1;
+            sysLog(`💥 ${a.icon} ${a.name} đánh trúng 👑 ${enemy}! (còn ${Math.max(0, state.hp[enemy])} ❤️)`);
+            if (state.hp[enemy] <= 0) {
+              state.winner = role;
+              sysLog(`🏆 ${name} (${role}) chiến thắng!`);
+            }
+            break;
+          }
+          const tk = keyOf(msg.tx, msg.ty);
+          const t = state.monsters[tk];
+          let dmg = a.atk, note = "";
+          if (state.crests[enemy].D > 0) {
+            state.crests[enemy].D -= 1;
+            dmg = Math.max(0, a.atk - t.def);
+            note = ` (${enemy} dùng 🛡️ chặn ${a.atk - dmg})`;
+          }
+          t.hp -= dmg;
+          let txt = `${a.icon} ${a.name} đánh ${t.icon} ${t.name}: −${dmg} HP${note}.`;
+          if (t.hp <= 0) { delete state.monsters[tk]; txt += ` ${t.name} bị tiêu diệt!`; }
+          sysLog(txt);
+          break;
+        }
+        case "END_TURN": {
+          state.turn = enemy;
+          state.rolled = false;
+          state.dice = [null, null, null];
+          Object.values(state.monsters).forEach((m) => { m.attacked = false; });
+          sysLog(`— Đến lượt ${state.turn} —`);
+          break;
+        }
+        case "RESET": {
+          initBoardState();
+          sysLog(`${name} bắt đầu ván mới.`);
+          break;
+        }
+      }
+    }
+
+    /* =====================================================================
+       Networking (PeerJS, host-authoritative)
+       ===================================================================== */
+    function sysLog(text) { addLog(text); broadcast({ type: "CHAT", text, sys: true }); }
+
+    function broadcast(msg) {
+      if (!state.isHost) return;
+      Object.values(clientConns).forEach((c) => c.open && c.send(msg));
     }
 
     function broadcastState() {
-      if (!state.isHost) return;
-      const msg = {
+      broadcast({
         type: "STATE",
         data: {
-          turn: state.turn,
-          rolled: state.rolled,
-          dice: state.dice,
-          crests: state.crests,
-          hp: state.hp,
-          dmPos: state.dmPos,
-          dungeon: state.dungeon,
-          monsters: state.monsters,
-          winner: state.winner,
-          players: state.players
+          turn: state.turn, rolled: state.rolled, rollId: state.rollId, dice: state.dice,
+          crests: state.crests, hp: state.hp, dmPos: state.dmPos, dungeon: state.dungeon,
+          monsters: state.monsters, winner: state.winner, players: state.players, roomCode: state.roomCode
         }
-      };
-      Object.values(clientConns).forEach((c) => c.open && c.send(msg));
-    }
-
-    function broadcastChat(text, sys = true, sender = "") {
-      if (!state.isHost) return;
-      const msg = { type: "CHAT", text, sys, sender };
-      Object.values(clientConns).forEach((c) => c.open && c.send(msg));
-    }
-
-    function shapeCoords(x, y, shapeKey) {
-      return SHAPES[shapeKey].cells.map(([dx, dy]) => [x + dx, y + dy]);
-    }
-
-    function canPlaceShape(coords, role) {
-      let touchesOwn = false;
-      for (const [x, y] of coords) {
-        if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return false;
-        const k = keyOf(x, y);
-        if (state.dungeon[k] || state.monsters[k]) return false;
-        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-        for (const [dx, dy] of dirs) {
-          if (state.dungeon[keyOf(x + dx, y + dy)] === role) touchesOwn = true;
-        }
-      }
-      return touchesOwn;
-    }
-
-    function isAdjacent(a, b) {
-      return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
+      });
     }
 
     function handleAction(msg, senderId) {
       const player = state.players[senderId];
       if (!player) return;
-      const role = player.role;
-
-      if (msg.type === "ROLL") {
-        if (state.winner || role !== state.turn || state.rolled) return;
-        const d = [0, 1, 2].map(() => CREST_FACES[Math.floor(Math.random() * CREST_FACES.length)]);
-        state.dice = d;
-        state.rolled = true;
-        d.forEach((f) => { state.crests[role][f] += 1; });
-        const txt = `${player.name} tung xúc xắc: ${d.join(" - ")}`;
-        addLog(txt);
-        broadcastChat(txt, true);
-      } else if (msg.type === "PLACE_DUNGEON") {
-        if (state.winner || role !== state.turn) return;
-        const shape = SHAPES[msg.shape];
-        if (!shape || state.crests[role].S < shape.cost) return;
-        const coords = shapeCoords(msg.x, msg.y, msg.shape);
-        if (!canPlaceShape(coords, role)) return;
-        state.crests[role].S -= shape.cost;
-        coords.forEach(([x, y]) => { state.dungeon[keyOf(x, y)] = role; });
-        const txt = `${player.name} mở rộng Dungeon (${msg.shape}).`;
-        addLog(txt);
-        broadcastChat(txt, true);
-      } else if (msg.type === "SUMMON") {
-        if (state.winner || role !== state.turn) return;
-        const def = MONSTERS[msg.monster];
-        const k = keyOf(msg.x, msg.y);
-        if (!def || state.crests[role].S < def.cost) return;
-        if (state.dungeon[k] !== role || state.monsters[k]) return;
-        state.crests[role].S -= def.cost;
-        state.monsters[k] = {
-          owner: role,
-          type: msg.monster,
-          name: def.name,
-          atk: def.atk,
-          def: def.def,
-          hp: def.def
-        };
-        const txt = `${player.name} triệu hồi ${def.name} tại (${msg.x},${msg.y}).`;
-        addLog(txt);
-        broadcastChat(txt, true);
-      } else if (msg.type === "MOVE") {
-        if (state.winner || role !== state.turn || state.crests[role].M < 1) return;
-        const fk = keyOf(msg.fx, msg.fy);
-        const tk = keyOf(msg.tx, msg.ty);
-        const m = state.monsters[fk];
-        if (!m || m.owner !== role || state.monsters[tk] || !isAdjacent([msg.fx, msg.fy], [msg.tx, msg.ty])) return;
-        state.crests[role].M -= 1;
-        state.monsters[tk] = m;
-        delete state.monsters[fk];
-      } else if (msg.type === "ATTACK") {
-        if (state.winner || role !== state.turn || state.crests[role].A < 1) return;
-        const ak = keyOf(msg.ax, msg.ay);
-        const attacker = state.monsters[ak];
-        if (!attacker || attacker.owner !== role) return;
-        const enemy = role === "P1" ? "P2" : "P1";
-        const dm = state.dmPos[enemy];
-
-        if (isAdjacent([msg.ax, msg.ay], dm)) {
-          state.crests[role].A -= 1;
-          state.hp[enemy] -= 1;
-          const txt = `${attacker.name} đánh trúng Dungeon Master ${enemy}! (-1 HP)`;
-          addLog(txt);
-          broadcastChat(txt, true);
-          if (state.hp[enemy] <= 0) {
-            state.winner = role;
-            const winTxt = `${player.name} (${role}) chiến thắng trận đấu!`;
-            addLog(winTxt);
-            broadcastChat(winTxt, true);
-          }
-          return;
-        }
-
-        const tk = keyOf(msg.tx, msg.ty);
-        const target = state.monsters[tk];
-        if (!target || target.owner === role || !isAdjacent([msg.ax, msg.ay], [msg.tx, msg.ty])) return;
-        state.crests[role].A -= 1;
-        target.hp -= attacker.atk;
-        let txt = `${attacker.name} tấn công ${target.name} (${attacker.atk} sát thương).`;
-        if (target.hp <= 0) {
-          delete state.monsters[tk];
-          txt += ` ${target.name} bị tiêu diệt!`;
-        }
-        addLog(txt);
-        broadcastChat(txt, true);
-      } else if (msg.type === "END_TURN") {
-        if (state.winner || role !== state.turn) return;
-        state.turn = role === "P1" ? "P2" : "P1";
-        state.rolled = false;
-        selectedCell = null;
-        mode = "select";
-        const txt = `Đến lượt ${state.turn}.`;
-        addLog(txt);
-        broadcastChat(txt, true);
-      } else if (msg.type === "RESET") {
-        initBoardState();
-        addLog("Bắt đầu ván DDM mới.");
-        broadcastChat("Bắt đầu ván DDM mới.", true);
+      const role = roleOf(senderId);
+      const err = validate(msg, role);
+      if (err) {
+        if (senderId === HOST_ID) toast(err);
+        else clientConns[senderId]?.send({ type: "ERROR", text: err });
+        return;
       }
-
+      applyAction(msg, role, player.name);
       broadcastState();
       render();
     }
 
     function sendCommand(msg) {
-      if (state.isHost) {
-        handleAction(msg, state.myId);
-      } else if (hostConn && hostConn.open) {
-        hostConn.send(msg);
-      }
+      if (state.isHost) handleAction(msg, HOST_ID);
+      else if (hostConn && hostConn.open) hostConn.send(msg);
+      else toast("Chưa kết nối tới phòng.");
     }
 
-    function render() {
-      document.getElementById("roomBadge").textContent = state.roomCode ? `Phòng ${state.roomCode}` : "Chưa có phòng";
-      document.getElementById("roomInput").value = state.roomCode;
-
-      document.getElementById("hpP1").textContent = Math.max(0, state.hp.P1);
-      document.getElementById("hpP2").textContent = Math.max(0, state.hp.P2);
-      document.getElementById("barP1").style.width = `${Math.max(0, state.hp.P1) / 3 * 100}%`;
-      document.getElementById("barP2").style.width = `${Math.max(0, state.hp.P2) / 3 * 100}%`;
-
-      const role = myRole();
-      const isMyTurn = !state.winner && role === state.turn;
-      document.getElementById("turnBanner").textContent = state.winner
-        ? `Thắng: ${state.winner}`
-        : `Lượt: ${state.turn} (Bạn: ${role === "S" ? "Xem" : role})`;
-
-      const c = state.crests[role === "S" ? "P1" : role] || state.crests.P1;
-      document.getElementById("crestsText").textContent = `S:${c.S} | M:${c.M} | A:${c.A} | P:${c.P}`;
-
-      document.getElementById("die1").textContent = state.dice[0];
-      document.getElementById("die2").textContent = state.dice[1];
-      document.getElementById("die3").textContent = state.dice[2];
-
-      document.getElementById("btnRoll").disabled = !isMyTurn || state.rolled;
-      document.getElementById("btnEndTurn").disabled = !isMyTurn;
-      document.getElementById("btnTogglePlace").textContent = mode === "place" ? "Hủy đặt" : "Đặt ô";
-
-      const pEntries = Object.entries(state.players);
-      document.getElementById("playerCount").textContent = pEntries.length;
-      const listEl = document.getElementById("playersList");
-      listEl.innerHTML = "";
-      pEntries.forEach(([id, p]) => {
-        const div = document.createElement("div");
-        div.className = "player-item";
-        div.textContent = id === state.myId ? `${p.name} (bạn)` : p.name;
-        const tag = document.createElement("span");
-        tag.textContent = p.role === "S" ? "Xem" : p.role;
-        div.appendChild(tag);
-        listEl.appendChild(div);
-      });
-
-      const previewSet = new Set();
-      if (mode === "place" && hoverCell && isMyTurn) {
-        const shapeKey = document.getElementById("shapeSelect").value;
-        const coords = shapeCoords(hoverCell[0], hoverCell[1], shapeKey);
-        if (canPlaceShape(coords, role)) {
-          coords.forEach(([x, y]) => previewSet.add(keyOf(x, y)));
-        }
-      }
-
-      gridEl.innerHTML = "";
-      for (let y = 0; y < SIZE; y++) {
-        for (let x = 0; x < SIZE; x++) {
-          const k = keyOf(x, y);
-          const cell = document.createElement("div");
-          cell.className = "cell";
-          if (state.dungeon[k] === "P1") cell.classList.add("dungeon-p1");
-          if (state.dungeon[k] === "P2") cell.classList.add("dungeon-p2");
-          if (previewSet.has(k)) cell.classList.add("preview-ok");
-          if (selectedCell && selectedCell[0] === x && selectedCell[1] === y) cell.classList.add("selected");
-
-          if (state.dmPos.P1[0] === x && state.dmPos.P1[1] === y) {
-            cell.innerHTML = `<span class="dm-token owner-p1">DM1</span>`;
-          } else if (state.dmPos.P2[0] === x && state.dmPos.P2[1] === y) {
-            cell.innerHTML = `<span class="dm-token owner-p2">DM2</span>`;
-          } else if (state.monsters[k]) {
-            const m = state.monsters[k];
-            cell.innerHTML = `
-              <span class="monster-name ${m.owner === "P1" ? "owner-p1" : "owner-p2"}">${m.name}</span>
-              <span class="monster-stats">${m.atk}/${m.hp}</span>
-            `;
-          }
-
-          cell.addEventListener("mouseenter", () => { hoverCell = [x, y]; render(); });
-          cell.addEventListener("click", () => onCellClick(x, y));
-          gridEl.appendChild(cell);
-        }
-      }
-    }
-
-    function onCellClick(x, y) {
-      const role = myRole();
-      if (state.winner || role !== state.turn) return;
-      const k = keyOf(x, y);
-
-      if (mode === "place") {
-        sendCommand({ type: "PLACE_DUNGEON", x, y, shape: document.getElementById("shapeSelect").value });
-        mode = "select";
-        return;
-      }
-
-      if (selectedCell) {
-        const [sx, sy] = selectedCell;
-        const sk = keyOf(sx, sy);
-        if (state.monsters[sk]?.owner === role) {
-          const enemy = role === "P1" ? "P2" : "P1";
-          const dm = state.dmPos[enemy];
-          if ((dm[0] === x && dm[1] === y) || (state.monsters[k] && state.monsters[k].owner !== role)) {
-            sendCommand({ type: "ATTACK", ax: sx, ay: sy, tx: x, ty: y });
-            selectedCell = null;
-            return;
-          }
-          if (!state.monsters[k] && isAdjacent([sx, sy], [x, y])) {
-            sendCommand({ type: "MOVE", fx: sx, fy: sy, tx: x, ty: y });
-            selectedCell = null;
-            return;
-          }
-        }
-      }
-
-      selectedCell = [x, y];
-      render();
+    // Validate locally first so the player gets instant feedback.
+    function trySend(msg) {
+      const err = validate(msg, actingRole());
+      if (err) { toast(err); return false; }
+      sendCommand(msg);
+      return true;
     }
 
     function setConn(text, live = false) {
-      const el = document.getElementById("connBadge");
+      const el = $("connBadge");
       el.textContent = text;
       el.className = live ? "badge live" : "badge";
     }
 
     function cleanup() {
-      if (peer) { peer.destroy(); peer = null; }
+      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
       hostConn = null;
       Object.keys(clientConns).forEach((k) => delete clientConns[k]);
     }
+
+    function setHash(code) { history.replaceState(null, "", `#${code}`); }
 
     function hostRoom(code) {
       cleanup();
       state.roomCode = code;
       state.isHost = true;
-      state.players = {};
+      state.myId = HOST_ID;
+      state.players = { [HOST_ID]: { name: state.myName, role: "P1" } };
       initBoardState();
-      window.location.hash = `#${code}`;
+      setHash(code);
+      render();
 
+      if (typeof Peer === "undefined") {
+        setConn("Offline (1 máy)");
+        addLog("Không tải được thư viện mạng — vẫn chơi được 2 người trên 1 máy.");
+        return;
+      }
+
+      setConn("Đang mở phòng…");
+      let opened = false;
       peer = new Peer(peerIdOf(code));
-      peer.on("open", (id) => {
-        state.myId = id;
-        state.players[id] = { name: state.myName, role: "P1" };
-        setConn("Host (P1)", true);
-        addLog(`Đã mở phòng ${code}. Chia sẻ link để bạn bè tham gia.`);
-        render();
+      peer.on("open", () => {
+        opened = true;
+        setConn("Host · P1", true);
+        addLog(`Đã mở phòng ${code}. Gửi link mời cho bạn bè nhé!`);
       });
 
       peer.on("connection", (conn) => {
         conn.on("open", () => {
           clientConns[conn.peer] = conn;
-          state.players[conn.peer] = { name: "đang vào...", role: assignRole() };
+          state.players[conn.peer] = { name: "đang vào…", role: assignRole() };
           broadcastState();
           render();
         });
         conn.on("data", (msg) => {
+          const p = state.players[conn.peer];
+          if (!p) return;
           if (msg.type === "JOIN") {
-            const p = state.players[conn.peer];
-            if (p) p.name = (msg.name || "người chơi").slice(0, 24);
-            addLog(`${p.name} vào phòng (${p.role}).`);
-            broadcastChat(`${p.name} vào phòng (${p.role}).`, true);
+            p.name = String(msg.name || "Người chơi").slice(0, 24);
+            sysLog(`${p.name} vào phòng (${p.role === "S" ? "khán giả" : p.role}).`);
             broadcastState();
             render();
           } else if (msg.type === "RENAME") {
-            const p = state.players[conn.peer];
-            if (p) {
-              const old = p.name;
-              p.name = (msg.name || old).slice(0, 24);
-              addLog(`${old} đổi tên thành ${p.name}.`);
-              broadcastState();
-              render();
-            }
+            const old = p.name;
+            p.name = String(msg.name || old).slice(0, 24);
+            sysLog(`${old} đổi tên thành ${p.name}.`);
+            broadcastState();
+            render();
           } else if (msg.type === "CHAT") {
-            const sender = state.players[conn.peer]?.name || "Khách";
-            addLog(msg.text, false, sender);
-            broadcastChat(msg.text, false, sender);
+            const text = String(msg.text || "").slice(0, 300);
+            addLog(text, false, p.name);
+            broadcast({ type: "CHAT", text, sys: false, sender: p.name });
           } else {
             handleAction(msg, conn.peer);
           }
         });
         conn.on("close", () => {
           const p = state.players[conn.peer];
-          if (p) addLog(`${p.name} đã rời phòng.`);
           delete state.players[conn.peer];
           delete clientConns[conn.peer];
+          if (p) {
+            sysLog(`${p.name} đã rời phòng.`);
+            // promote first spectator into the freed seat
+            if (p.role !== "S") {
+              const next = Object.entries(state.players).find(([, q]) => q.role === "S");
+              if (next) { next[1].role = p.role; sysLog(`${next[1].name} trở thành ${p.role}.`); }
+            }
+          }
           broadcastState();
           render();
         });
       });
 
       peer.on("error", (err) => {
-        if (err.type === "unavailable-id") joinRoom(code);
-        else setConn("Lỗi mạng", false);
+        if (err.type === "unavailable-id") return joinRoom(code);
+        if (!opened) {
+          setConn("Offline (1 máy)");
+          addLog("Không kết nối được máy chủ — vẫn chơi được 2 người trên 1 máy.");
+        } else {
+          setConn("Lỗi mạng");
+        }
       });
+      peer.on("disconnected", () => { if (peer && !peer.destroyed) peer.reconnect(); });
+    }
+
+    function assignRole() {
+      if (!roleTaken("P1")) return "P1";
+      if (!roleTaken("P2")) return "P2";
+      return "S";
     }
 
     function joinRoom(code) {
       cleanup();
       state.roomCode = code;
       state.isHost = false;
-      window.location.hash = `#${code}`;
-      setConn("Đang nối...", false);
+      state.myId = "";
+      state.players = {};
+      initBoardState();
+      setHash(code);
+      setConn("Đang kết nối…");
+      render();
 
+      if (typeof Peer === "undefined") { toast("Không tải được thư viện mạng."); return hostRoom(genCode()); }
+
+      let connected = false;
       peer = new Peer();
       peer.on("open", (id) => {
         state.myId = id;
-        hostConn = peer.connect(peerIdOf(code));
+        hostConn = peer.connect(peerIdOf(code), { reliable: true });
         hostConn.on("open", () => {
+          connected = true;
           setConn("Đã kết nối", true);
           hostConn.send({ type: "JOIN", name: state.myName });
         });
         hostConn.on("data", (msg) => {
           if (msg.type === "STATE") { Object.assign(state, msg.data); render(); }
           else if (msg.type === "CHAT") addLog(msg.text, msg.sys, msg.sender);
+          else if (msg.type === "ERROR") toast(msg.text);
         });
-        hostConn.on("close", () => setConn("Mất kết nối", false));
+        hostConn.on("close", () => { setConn("Mất kết nối"); toast("Mất kết nối với chủ phòng."); });
+      });
+      peer.on("error", (err) => {
+        if (connected) { setConn("Lỗi mạng"); return; }
+        if (err.type === "peer-unavailable") {
+          toast(`Không tìm thấy phòng ${code}. Đã tạo phòng mới cho bạn.`);
+        } else {
+          toast("Lỗi kết nối. Đã tạo phòng mới cho bạn.");
+        }
+        hostRoom(genCode());
       });
     }
 
-    document.getElementById("btnNewRoom").onclick = () => hostRoom(genCode());
-    document.getElementById("btnJoin").onclick = () => {
-      const code = roomInput.value.trim();
-      if (code) joinRoom(code);
+    /* =====================================================================
+       Rendering
+       ===================================================================== */
+    const cellEls = [];
+    function buildGrid() {
+      gridEl.innerHTML = "";
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+          const el = document.createElement("div");
+          el.className = "cell";
+          el.dataset.x = x;
+          el.dataset.y = y;
+          el._html = "";
+          el._cls = "";
+          gridEl.appendChild(el);
+          cellEls.push(el);
+        }
+      }
+    }
+
+    function playerNameOf(role) {
+      const e = Object.values(state.players).find((p) => p.role === role);
+      return e ? e.name : null;
+    }
+
+    function render() {
+      const role = actingRole();
+      const isMyTurn = !state.winner && role !== "S" && role === state.turn;
+
+      // header
+      $("roomBadge").textContent = state.roomCode ? `Phòng ${state.roomCode}` : "Chưa có phòng";
+
+      // turn card
+      const tc = $("turnCard");
+      tc.className = `turn-card ${state.turn.toLowerCase()} ${isMyTurn ? "mine" : ""}`;
+      if (state.winner) {
+        $("turnTitle").textContent = `🏆 ${state.winner} thắng`;
+        $("turnSub").textContent = "Ván đã kết thúc";
+      } else {
+        $("turnTitle").textContent = `Lượt của ${state.turn}`;
+        const soloP2 = state.isHost && !roleTaken("P2");
+        $("turnSub").textContent = role === "S" ? "Bạn đang xem"
+          : isMyTurn ? (soloP2 ? `Tới lượt bạn (${role}) · chơi 1 máy` : "Tới lượt bạn!")
+          : `Đang chờ ${playerNameOf(state.turn) || state.turn}…`;
+      }
+
+      // DM hearts
+      for (const r of ["P1", "P2"]) {
+        const nm = playerNameOf(r) || (r === "P2" && state.isHost ? "(trống – bạn chơi thay)" : "(trống)");
+        $(`name${r}`).textContent = `👑 ${r} · ${nm}`;
+        const h = Math.max(0, state.hp[r]);
+        $(`hearts${r}`).textContent = "❤️".repeat(h) + "🖤".repeat(MAX_HEARTS - h);
+      }
+
+      renderDice();
+
+      // crest pools
+      for (const r of ["P1", "P2"]) {
+        const row = $(`pool${r}`);
+        const prev = row._vals || {};
+        const c = state.crests[r];
+        row.className = `pool-row ${state.turn === r ? "active" : ""}`;
+        row.innerHTML = `<span class="pool-tag ${r.toLowerCase()}">${r}</span>` + CREST_KEYS.map((k) =>
+          `<span class="chip ${c[k] ? "" : "zero"} ${prev[k] != null && c[k] > prev[k] ? "bump" : ""}" title="${CREST[k].name}">${CREST[k].icon} ${c[k]}</span>`
+        ).join("");
+        row._vals = { ...c };
+      }
+
+      // buttons
+      $("btnRoll").disabled = !isMyTurn || state.rolled;
+      $("btnRoll").textContent = state.rolled && isMyTurn ? "✔ Đã tung xúc xắc" : "🎲 Tung xúc xắc";
+      $("btnEndTurn").disabled = !isMyTurn;
+      $("btnReset").disabled = role === "S";
+
+      // tabs & panes
+      document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      $("paneDungeon").style.display = mode === "dungeon" ? "" : "none";
+      $("paneSummon").style.display = mode === "summon" ? "" : "none";
+      $("paneMove").style.display = mode === "move" ? "" : "none";
+      gridEl.classList.toggle("mode-dungeon", mode === "dungeon");
+
+      const myS = role === "S" ? 0 : state.crests[role].S;
+      renderShapes(myS);
+      renderMonsters(myS);
+
+      // players
+      const pEntries = Object.entries(state.players);
+      $("playerCount").textContent = pEntries.length;
+      const listEl = $("playersList");
+      listEl.innerHTML = "";
+      pEntries
+        .sort((a, b) => a[1].role.localeCompare(b[1].role))
+        .forEach(([id, p]) => {
+          const div = document.createElement("div");
+          div.className = "player-item";
+          const nm = document.createElement("span");
+          nm.textContent = id === state.myId ? `${p.name} (bạn)` : p.name;
+          const tag = document.createElement("span");
+          tag.className = `role-tag ${p.role}`;
+          tag.textContent = p.role === "S" ? "Xem" : p.role;
+          div.append(nm, tag);
+          listEl.appendChild(div);
+        });
+
+      // drop stale selection
+      if (selectedCell && !state.monsters[keyOf(...selectedCell)] && !dmAt(...selectedCell)) selectedCell = null;
+
+      renderBoard();
+      renderHint();
+      renderInfo();
+      renderWinner();
+    }
+
+    function renderDice() {
+      const animating = state.rollId !== shownRollId && state.rolled && state.dice[0];
+      if (animating) {
+        shownRollId = state.rollId;
+        const els = [0, 1, 2].map((i) => $(`die${i}`));
+        els.forEach((el) => el.classList.add("rolling"));
+        let n = 0;
+        const iv = setInterval(() => {
+          els.forEach((el) => setDie(el, DICE_FACES[Math.floor(Math.random() * 6)]));
+          if (++n >= 8) {
+            clearInterval(iv);
+            els.forEach((el, i) => { el.classList.remove("rolling"); setDie(el, state.dice[i]); });
+          }
+        }, 60);
+        return;
+      }
+      if (!document.querySelector(".die.rolling")) {
+        [0, 1, 2].map((i) => setDie($(`die${i}`), state.dice[i]));
+      }
+    }
+
+    function setDie(el, face) {
+      el.classList.toggle("empty", !face);
+      el.querySelector(".ic").textContent = face ? CREST[face].icon : "?";
+      el.querySelector(".lb").textContent = face ? CREST[face].name : "";
+    }
+
+    function renderShapes(myS) {
+      const list = $("shapeList");
+      list.innerHTML = "";
+      Object.entries(SHAPES).forEach(([key, sh]) => {
+        const cells = rotatedCells(key, key === selShape ? rot : 0);
+        const w = Math.max(...cells.map((c) => c[0])) + 1;
+        const h = Math.max(...cells.map((c) => c[1])) + 1;
+        const on = new Set(cells.map(([x, y]) => keyOf(x, y)));
+        let mini = `<div class="mini" style="grid-template-columns:repeat(${w},9px)">`;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) mini += `<i class="${on.has(keyOf(x, y)) ? "on" : ""}"></i>`;
+        mini += "</div>";
+        const b = document.createElement("button");
+        b.className = `shape-btn ${key === selShape ? "active" : ""}`;
+        b.title = `${sh.name} — ${sh.cost} ⭐`;
+        b.innerHTML = `${mini}<span class="cost" style="opacity:${myS >= sh.cost ? 1 : .45}">${sh.cost}⭐</span>`;
+        b.onclick = () => { if (selShape === key) rot = (rot + 1) % 4; else { selShape = key; rot = 0; } render(); };
+        list.appendChild(b);
+      });
+    }
+
+    function renderMonsters(myS) {
+      const list = $("monsterList");
+      list.innerHTML = "";
+      Object.entries(MONSTERS).forEach(([key, m]) => {
+        const b = document.createElement("button");
+        b.className = `mon-btn ${key === selMonster ? "active" : ""}`;
+        b.style.opacity = myS >= m.cost ? 1 : 0.55;
+        b.innerHTML = `<span class="em">${m.icon}</span>
+          <span><div class="nm">${m.name} <span class="st">Lv${m.lv}</span></div>
+          <div class="st">ATK ${m.atk} · DEF ${m.def} · HP ${m.hp}</div></span>
+          <span class="cost">${m.cost}⭐</span>`;
+        b.onclick = () => { selMonster = key; render(); };
+        list.appendChild(b);
+      });
+    }
+
+    function renderBoard() {
+      const role = actingRole();
+      const isMyTurn = !state.winner && role !== "S" && role === state.turn;
+      const cls = new Map();   // key -> extra classes
+      const costs = new Map();
+      const add = (k, c) => cls.set(k, (cls.get(k) || "") + " " + c);
+
+      if (mode === "dungeon" && hoverCell && isMyTurn) {
+        const coords = shapeCoords(selShape, rot, hoverCell[0], hoverCell[1]);
+        const ok = !placementError(coords, role) && state.crests[role].S >= SHAPES[selShape].cost && state.rolled;
+        coords.forEach(([x, y]) => inBounds(x, y) && add(keyOf(x, y), ok ? "pv-ok" : "pv-bad"));
+      }
+      if (mode === "summon" && isMyTurn) {
+        for (const [k, owner] of Object.entries(state.dungeon)) {
+          const [x, y] = k.split(",").map(Number);
+          if (owner === role && !occupied(x, y)) add(k, "can-summon");
+        }
+      }
+      if (selectedCell) {
+        const sk = keyOf(...selectedCell);
+        add(sk, "selected");
+        const m = state.monsters[sk];
+        if (mode === "move" && isMyTurn && state.rolled && m && m.owner === role) {
+          const mp = state.crests[role].M;
+          reachable(...selectedCell).forEach((d, k) => { if (d <= mp) { add(k, "can-move"); costs.set(k, d); } });
+          if (!m.attacked && state.crests[role].A > 0) {
+            for (const [dx, dy] of DIRS) {
+              const tx = selectedCell[0] + dx, ty = selectedCell[1] + dy, tk = keyOf(tx, ty);
+              const t = state.monsters[tk];
+              if ((t && t.owner !== role) || dmAt(tx, ty) === other(role)) add(tk, "can-attack");
+            }
+          }
+        }
+      }
+
+      for (const el of cellEls) {
+        const x = +el.dataset.x, y = +el.dataset.y, k = keyOf(x, y);
+        const owner = state.dungeon[k];
+        const c = "cell" + (owner ? ` d-${owner.toLowerCase()}` : "") + (cls.get(k) || "");
+        if (c !== el._cls) { el.className = c; el._cls = c; }
+        const cost = costs.get(k);
+        if (cost != null) el.dataset.cost = cost; else delete el.dataset.cost;
+
+        let html = "";
+        const dm = dmAt(x, y);
+        const m = state.monsters[k];
+        if (dm) {
+          html = `<div class="dm-tok ${dm.toLowerCase()}">👑</div>`;
+        } else if (m) {
+          const pct = Math.max(0, Math.round((m.hp / m.maxHp) * 100));
+          html = `<div class="mon o-${m.owner.toLowerCase()} ${m.attacked ? "spent" : ""}">
+            <span class="tok">${esc(m.icon)}</span>
+            <span class="atk">${m.atk}</span>
+            <span class="hpbar"><i style="width:${pct}%;background:${pct > 50 ? "var(--ok)" : pct > 25 ? "var(--gold)" : "var(--bad)"}"></i></span>
+          </div>`;
+        }
+        if (html !== el._html) { el.innerHTML = html; el._html = html; }
+      }
+    }
+
+    function renderHint() {
+      const role = actingRole();
+      let h;
+      if (state.winner) h = `🏆 ${state.winner} đã thắng! Bấm “Ván mới” để chơi lại.`;
+      else if (role === "S") h = "Bạn đang xem trận đấu. Khi có ghế trống bạn sẽ được vào chơi.";
+      else if (role !== state.turn) h = `Đang chờ ${state.turn} đi…`;
+      else if (!state.rolled) h = "① Bấm <b>🎲 Tung xúc xắc</b> để nhận huy hiệu cho lượt này.";
+      else {
+        const c = state.crests[role];
+        if (mode === "dungeon") {
+          h = c.S < SHAPES[selShape].cost
+            ? `Không đủ ⭐ cho hình này (cần ${SHAPES[selShape].cost}, có ${c.S}).`
+            : "Rê chuột lên bàn để xem trước. <b style='color:#4ade80'>Xanh</b> = đặt được, <b style='color:#f87171'>đỏ</b> = không. Click để đặt, <span class='kbd'>R</span> để xoay.";
+        } else if (mode === "summon") {
+          h = c.S < MONSTERS[selMonster].cost
+            ? `Không đủ ⭐ để triệu hồi ${MONSTERS[selMonster].name} (cần ${MONSTERS[selMonster].cost}, có ${c.S}).`
+            : `Click một ô <b style="color:var(--gold)">viền vàng</b> (ô dungeon trống của bạn) để triệu hồi ${MONSTERS[selMonster].icon} ${MONSTERS[selMonster].name}.`;
+        } else if (selectedCell && state.monsters[keyOf(...selectedCell)]?.owner === role) {
+          h = "Click ô <b style='color:#7dd3fc'>tròn xanh</b> để đi, ô <b style='color:#f87171'>viền đỏ</b> để tấn công. <span class='kbd'>Esc</span> để bỏ chọn.";
+        } else {
+          const ownMon = Object.values(state.monsters).some((m) => m.owner === role);
+          if (!ownMon && c.S === 0) h = "Chưa có ⭐. Bấm <b>Kết thúc lượt</b> để tích luỹ huy hiệu.";
+          else if (!ownMon) h = "② Mở đường bằng tab <b>🧱 Mở ô</b> rồi <b>✨ Triệu hồi</b> quái lên ô dungeon của bạn.";
+          else h = "Click quái của bạn để di chuyển / tấn công. Xong thì bấm <b>Kết thúc lượt</b>.";
+        }
+      }
+      $("hint").innerHTML = h;
+    }
+
+    function renderInfo() {
+      const el = $("info");
+      const cell = hoverCell || selectedCell;
+      if (!cell) { el.innerHTML = "Rê chuột lên một ô để xem."; return; }
+      const [x, y] = cell, k = keyOf(x, y);
+      const dm = dmAt(x, y);
+      const m = state.monsters[k];
+      const owner = state.dungeon[k];
+      if (dm) {
+        el.innerHTML = `<b>👑 Dungeon Master ${dm}</b><br>${"❤️".repeat(Math.max(0, state.hp[dm]))} — đưa quái tới ô kề bên để tấn công.`;
+      } else if (m) {
+        el.innerHTML = `<b>${esc(m.icon)} ${esc(m.name)}</b> của <b style="color:var(--${m.owner.toLowerCase()})">${m.owner}</b><br>
+          ATK ${m.atk} · DEF ${m.def} · HP ${Math.max(0, m.hp)}/${m.maxHp}${m.attacked ? "<br><i>Đã tấn công lượt này</i>" : ""}`;
+      } else if (owner) {
+        el.innerHTML = `Ô dungeon của <b style="color:var(--${owner.toLowerCase()})">${owner}</b> (${x}, ${y})`;
+      } else {
+        el.innerHTML = `Ô trống (${x}, ${y}) — chưa có dungeon, quái không đi được.`;
+      }
+    }
+
+    function renderWinner() {
+      const ov = $("winOverlay");
+      if (state.winner && winDismissedFor !== `${state.winner}-${state.rollId}`) {
+        const me = actingRole();
+        $("winTitle").textContent = `${state.winner} chiến thắng!`;
+        $("winSub").textContent = `${playerNameOf(state.winner) || state.winner} đã hạ gục Dungeon Master đối thủ.` + (me === state.winner ? " 🎉" : "");
+        ov.classList.add("open");
+      } else {
+        ov.classList.remove("open");
+      }
+    }
+
+    /* =====================================================================
+       Board input
+       ===================================================================== */
+    function cellFromEvent(e) {
+      const el = e.target.closest(".cell");
+      return el ? [+el.dataset.x, +el.dataset.y] : null;
+    }
+
+    gridEl.addEventListener("pointerdown", (e) => { lastPointerType = e.pointerType || "mouse"; });
+    gridEl.addEventListener("pointerover", (e) => {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      const c = cellFromEvent(e);
+      if (!c || (hoverCell && hoverCell[0] === c[0] && hoverCell[1] === c[1])) return;
+      hoverCell = c;
+      renderBoard();   // only update classes — never rebuild cells (that broke clicking before)
+      renderInfo();
+    });
+    gridEl.addEventListener("pointerleave", () => {
+      if (lastPointerType !== "mouse") return;
+      hoverCell = null; renderBoard(); renderInfo();
+    });
+    gridEl.addEventListener("contextmenu", (e) => {
+      if (mode !== "dungeon") return;
+      e.preventDefault();
+      rot = (rot + 1) % 4;
+      render();
+    });
+    gridEl.addEventListener("click", (e) => {
+      const c = cellFromEvent(e);
+      if (c) onCellClick(c[0], c[1]);
+    });
+
+    function onCellClick(x, y) {
+      const role = actingRole();
+      const k = keyOf(x, y);
+      const m = state.monsters[k];
+
+      if (mode === "dungeon") {
+        // On touch: first tap previews, second tap on the same cell confirms.
+        if (lastPointerType !== "mouse" && !(hoverCell && hoverCell[0] === x && hoverCell[1] === y)) {
+          hoverCell = [x, y];
+          renderBoard(); renderInfo();
+          toast("Chạm lần nữa để đặt", "info");
+          return;
+        }
+        trySend({ type: "PLACE", shape: selShape, rot, x, y });
+        return;
+      }
+
+      // Clicking one of your monsters always selects it.
+      if (m && m.owner === role) {
+        mode = "move";
+        selectedCell = selectedCell && selectedCell[0] === x && selectedCell[1] === y ? null : [x, y];
+        render();
+        return;
+      }
+
+      if (mode === "summon") {
+        trySend({ type: "SUMMON", monster: selMonster, x, y });
+        return;
+      }
+
+      // move mode
+      const sel = selectedCell && state.monsters[keyOf(...selectedCell)];
+      if (sel && sel.owner === role) {
+        const [sx, sy] = selectedCell;
+        if ((m && m.owner !== role) || dmAt(x, y) === other(role)) {
+          trySend({ type: "ATTACK", ax: sx, ay: sy, tx: x, ty: y });
+          return;
+        }
+        if (!m && !dmAt(x, y)) {
+          if (trySend({ type: "MOVE", fx: sx, fy: sy, tx: x, ty: y })) selectedCell = [x, y];
+          render();
+          return;
+        }
+      }
+
+      selectedCell = m || dmAt(x, y) ? [x, y] : null;
+      render();
+    }
+
+    /* =====================================================================
+       Controls
+       ===================================================================== */
+    document.querySelectorAll(".tabs button").forEach((b) => {
+      b.onclick = () => { mode = b.dataset.mode; if (mode !== "move") selectedCell = null; render(); };
+    });
+    $("btnRotate").onclick = () => { rot = (rot + 1) % 4; render(); };
+    $("btnRoll").onclick = () => trySend({ type: "ROLL" });
+    $("btnEndTurn").onclick = () => {
+      if (trySend({ type: "END_TURN" })) { selectedCell = null; mode = "move"; render(); }
     };
-    document.getElementById("btnCopyLink").onclick = () => {
-      navigator.clipboard.writeText(window.location.href);
-      addLog("Đã sao chép link mời.");
+    const resetGame = () => {
+      const inProgress = Object.keys(state.monsters).length || Object.keys(state.dungeon).length > 2;
+      if (inProgress && !state.winner && !confirm("Bắt đầu ván mới? Ván hiện tại sẽ bị xoá.")) return;
+      winDismissedFor = null;
+      trySend({ type: "RESET" });
     };
-    document.getElementById("btnCopyCode").onclick = () => {
-      if (state.roomCode) navigator.clipboard.writeText(state.roomCode);
+    $("btnReset").onclick = resetGame;
+    $("btnWinReset").onclick = resetGame;
+    $("btnWinClose").onclick = () => { winDismissedFor = `${state.winner}-${state.rollId}`; renderWinner(); };
+
+    $("btnNewRoom").onclick = () => {
+      if (Object.keys(state.players).length > 1 && !confirm("Rời phòng hiện tại và tạo phòng mới?")) return;
+      hostRoom(genCode());
     };
-    document.getElementById("btnSaveName").onclick = () => {
-      const v = nameInput.value.trim();
+    $("btnJoin").onclick = () => {
+      const code = $("roomInput").value.trim().toUpperCase();
+      if (!code) return toast("Nhập mã phòng trước.");
+      if (code === state.roomCode) return toast("Bạn đang ở phòng này rồi.", "info");
+      joinRoom(code);
+    };
+    $("roomInput").onkeydown = (e) => e.key === "Enter" && $("btnJoin").click();
+
+    async function copyText(text, okMsg) {
+      try { await navigator.clipboard.writeText(text); }
+      catch {
+        const ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      toast(okMsg, "info");
+    }
+    $("btnCopyLink").onclick = () => copyText(location.href, "Đã sao chép link mời!");
+    $("btnCopyCode").onclick = () => state.roomCode && copyText(state.roomCode, `Đã sao chép mã ${state.roomCode}`);
+
+    $("btnSaveName").onclick = () => {
+      const v = $("nameInput").value.trim();
       if (!v) return;
       state.myName = v.slice(0, 24);
-      if (state.isHost && state.players[state.myId]) {
-        state.players[state.myId].name = state.myName;
+      localStorage.setItem("dd_name", state.myName);
+      if (state.isHost && state.players[HOST_ID]) {
+        state.players[HOST_ID].name = state.myName;
         broadcastState();
         render();
       } else if (hostConn?.open) {
         hostConn.send({ type: "RENAME", name: state.myName });
       }
+      toast("Đã lưu tên.", "info");
     };
-    document.getElementById("btnRoll").onclick = () => sendCommand({ type: "ROLL" });
-    document.getElementById("btnTogglePlace").onclick = () => {
-      mode = mode === "place" ? "select" : "place";
-      render();
-    };
-    document.getElementById("btnSummon").onclick = () => {
-      if (!selectedCell) return addLog("Chọn 1 ô Dungeon của bạn trước khi triệu hồi.");
-      sendCommand({
-        type: "SUMMON",
-        x: selectedCell[0],
-        y: selectedCell[1],
-        monster: document.getElementById("monsterSelect").value
-      });
-    };
-    document.getElementById("btnEndTurn").onclick = () => sendCommand({ type: "END_TURN" });
-    document.getElementById("btnReset").onclick = () => sendCommand({ type: "RESET" });
+    $("nameInput").onkeydown = (e) => e.key === "Enter" && $("btnSaveName").click();
 
     function sendChat() {
-      const text = document.getElementById("chatInput").value.trim();
+      const input = $("chatInput");
+      const text = input.value.trim();
       if (!text) return;
-      document.getElementById("chatInput").value = "";
+      input.value = "";
       if (state.isHost) {
         addLog(text, false, state.myName);
-        broadcastChat(text, false, state.myName);
+        broadcast({ type: "CHAT", text, sys: false, sender: state.myName });
       } else if (hostConn?.open) {
         hostConn.send({ type: "CHAT", text });
       }
     }
-    document.getElementById("btnSendChat").onclick = sendChat;
-    document.getElementById("chatInput").onkeydown = (e) => e.key === "Enter" && sendChat();
+    $("btnSendChat").onclick = sendChat;
+    $("chatInput").onkeydown = (e) => e.key === "Enter" && sendChat();
 
-    const hashCode = window.location.hash.replace(/^#/, "").trim();
+    // Rules modal
+    const rulesOv = $("rulesOverlay");
+    const openRules = () => rulesOv.classList.add("open");
+    const closeRules = () => { rulesOv.classList.remove("open"); localStorage.setItem("dd_rules_seen", "1"); };
+    $("btnRules").onclick = openRules;
+    $("btnCloseRules").onclick = closeRules;
+    rulesOv.addEventListener("click", (e) => { if (e.target === rulesOv) closeRules(); });
+    $("rulesMonsters").innerHTML = Object.values(MONSTERS).map((m) =>
+      `<tr><td>${m.icon} ${m.name}</td><td>${m.lv} / ${m.cost}⭐</td><td>${m.atk}</td><td>${m.def}</td><td>${m.hp}</td></tr>`
+    ).join("");
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      if (e.key === "Escape") {
+        if (rulesOv.classList.contains("open")) return closeRules();
+        mode = "move"; selectedCell = null; render();
+      } else if (e.key === "r" || e.key === "R") {
+        if (mode !== "dungeon") mode = "dungeon";
+        else rot = (rot + 1) % 4;
+        render();
+      } else if (e.key === "?") {
+        openRules();
+      }
+    });
+
+    /* =====================================================================
+       Board sizing
+       ===================================================================== */
+    const wrap = $("boardWrap");
+    function fitBoard() {
+      const narrow = matchMedia("(max-width: 760px)").matches;
+      const w = wrap.clientWidth;
+      const h = narrow ? w : wrap.clientHeight;
+      const avail = Math.min(w, h) - 22;            // grid padding + border
+      const cell = Math.floor((avail - 3 * (SIZE - 1)) / SIZE);
+      document.documentElement.style.setProperty("--cell", `${Math.max(20, Math.min(56, cell))}px`);
+    }
+    new ResizeObserver(fitBoard).observe(wrap);
+    window.addEventListener("resize", fitBoard);
+
+    /* =====================================================================
+       Boot
+       ===================================================================== */
+    buildGrid();
+    fitBoard();
+    const hashCode = location.hash.replace(/^#/, "").trim();
     if (hashCode) joinRoom(hashCode);
     else hostRoom(genCode());
+    if (!localStorage.getItem("dd_rules_seen")) openRules();
   </script>
 </body>
 </html>
