@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dungeon Dice Monsters Online</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #334155;
+      --border: #475569;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --p1: #38bdf8;
+      --p2: #f87171;
+      --accent: #eab308;
+      --ok: #22c55e;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .badge.live {
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    .arena {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      gap: 10px;
+      overflow: auto;
+    }
+
+    .hud {
+      width: 100%;
+      max-width: 780px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .dm-box { font-size: 13px; }
+    .dm-box.right { text-align: right; }
+    .hp-bar {
+      height: 8px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .hp-fill.p1 { background: var(--p1); height: 100%; }
+    .hp-fill.p2 { background: var(--p2); height: 100%; }
+
+    .turn-center {
+      text-align: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(13, 44px);
+      grid-template-rows: repeat(13, 44px);
+      gap: 3px;
+      background: #020617;
+      padding: 8px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+    }
+
+    .cell {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      font-size: 11px;
+      user-select: none;
+    }
+
+    .cell.dungeon-p1 { background: rgba(56, 189, 248, 0.22); border-color: var(--p1); }
+    .cell.dungeon-p2 { background: rgba(248, 113, 113, 0.22); border-color: var(--p2); }
+    .cell.preview-ok { outline: 2px solid #facc15; background: rgba(250, 204, 21, 0.25); }
+    .cell.targetable { outline: 2px solid #4ade80; }
+    .cell.selected { outline: 2px solid #fff; z-index: 2; }
+
+    .dm-token { font-weight: 800; font-size: 11px; }
+    .monster-name { font-weight: 700; font-size: 10px; line-height: 1.05; text-align: center; }
+    .monster-stats { font-size: 9px; opacity: 0.9; }
+    .owner-p1 { color: #7dd3fc; }
+    .owner-p2 { color: #fca5a5; }
+
+    .controls {
+      width: 100%;
+      max-width: 780px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dice-row { display: flex; gap: 6px; align-items: center; }
+    .die {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .crests { font-size: 12.5px; color: #fde047; font-weight: 600; }
+
+    .sidebar {
+      width: 340px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .section {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section h3 {
+      margin: 0 0 8px 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .row { display: flex; gap: 6px; margin-bottom: 6px; }
+    .row:last-child { margin-bottom: 0; }
+
+    input, select {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    button {
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.12); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: #2563eb; border-color: #3b82f6; }
+    button.gold { background: #ca8a04; border-color: #eab308; color: #0f172a; }
+
+    .players-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .player-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: #0f172a;
+    }
+
+    .chat-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 12px 14px;
+    }
+
+    .log {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .log-sys { color: var(--muted); font-style: italic; }
+
+    @media (max-width: 900px) {
+      .main { flex-direction: column; }
+      .sidebar { width: 100%; height: 40vh; border-left: none; border-top: 1px solid var(--border); }
+      .grid { grid-template-columns: repeat(13, 28px); grid-template-rows: repeat(13, 28px); }
+      .cell { width: 28px; height: 28px; font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🎲 Dungeon Dice Monsters</span>
+      <span id="roomBadge" class="badge">Chưa có phòng</span>
+      <span id="connBadge" class="badge">Offline</span>
+    </div>
+    <div class="row" style="margin:0;">
+      <button id="btnReset">Ván mới</button>
+      <button id="btnNewRoom" class="primary">+ Tạo phòng mới</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="arena">
+      <div class="hud">
+        <div class="dm-box">
+          <div>DM P1 (Xanh): <strong id="hpP1">3</strong> HP</div>
+          <div class="hp-bar"><div id="barP1" class="hp-fill p1" style="width:100%"></div></div>
+        </div>
+        <div class="turn-center" id="turnBanner">Lượt: P1</div>
+        <div class="dm-box right">
+          <div>DM P2 (Đỏ): <strong id="hpP2">3</strong> HP</div>
+          <div class="hp-bar"><div id="barP2" class="hp-fill p2" style="width:100%"></div></div>
+        </div>
+      </div>
+
+      <div id="grid" class="grid"></div>
+
+      <div class="controls">
+        <div class="dice-row">
+          <button id="btnRoll" class="gold">Tung xúc xắc</button>
+          <div class="die" id="die1">-</div>
+          <div class="die" id="die2">-</div>
+          <div class="die" id="die3">-</div>
+        </div>
+
+        <div class="crests" id="crestsText">S:0 | M:0 | A:0 | P:0</div>
+
+        <div class="row" style="margin:0;">
+          <select id="shapeSelect">
+            <option value="line3">Dungeon: Thanh 3 (1 S)</option>
+            <option value="L3">Dungeon: Chữ L (1 S)</option>
+            <option value="T4">Dungeon: Chữ T (2 S)</option>
+          </select>
+          <button id="btnTogglePlace">Đặt ô</button>
+          <select id="monsterSelect">
+            <option value="imp">Imp (Lv1 · 20/15 · 1S)</option>
+            <option value="knight">Knight (Lv2 · 35/25 · 2S)</option>
+            <option value="dragon">Dragon (Lv3 · 50/35 · 3S)</option>
+          </select>
+          <button id="btnSummon">Triệu hồi</button>
+          <button id="btnEndTurn" class="primary">Kết thúc lượt</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="section">
+        <h3>Mời bạn vào phòng</h3>
+        <div class="row">
+          <input id="roomInput" type="text" placeholder="Mã phòng, vd: D-244478" />
+          <button id="btnJoin">Vào</button>
+        </div>
+        <div class="row">
+          <button id="btnCopyLink" class="primary" style="flex:1;">Sao chép link mời</button>
+          <button id="btnCopyCode">Copy mã</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Tên của bạn</h3>
+        <div class="row">
+          <input id="nameInput" type="text" maxlength="24" />
+          <button id="btnSaveName">Lưu</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Người chơi (<span id="playerCount">0</span>)</h3>
+        <div id="playersList" class="players-list"></div>
+      </div>
+
+      <div class="chat-section">
+        <h3>Nhật ký & Chat</h3>
+        <div id="log" class="log"></div>
+        <div class="row">
+          <input id="chatInput" type="text" placeholder="Nhắn cho cả phòng..." />
+          <button id="btnSendChat" class="primary">Gửi</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const SIZE = 13;
+    const CREST_FACES = ["S", "M", "A", "P"];
+    const MONSTERS = {
+      imp: { name: "Imp", lv: 1, atk: 20, def: 15, cost: 1 },
+      knight: { name: "Knight", lv: 2, atk: 35, def: 25, cost: 2 },
+      dragon: { name: "Dragon", lv: 3, atk: 50, def: 35, cost: 3 }
+    };
+    const SHAPES = {
+      line3: { cost: 1, cells: [[0,0],[1,0],[2,0]] },
+      L3: { cost: 1, cells: [[0,0],[0,1],[1,1]] },
+      T4: { cost: 2, cells: [[0,0],[1,0],[2,0],[1,1]] }
+    };
+
+    const state = {
+      roomCode: "",
+      isHost: false,
+      myId: "",
+      myName: `người chơi ${Math.floor(Math.random() * 90) + 10}`,
+      turn: "P1",
+      rolled: false,
+      dice: ["-", "-", "-"],
+      crests: { P1: { S: 0, M: 0, A: 0, P: 0 }, P2: { S: 0, M: 0, A: 0, P: 0 } },
+      hp: { P1: 3, P2: 3 },
+      dmPos: { P1: [6, 1], P2: [6, 11] },
+      dungeon: {},
+      monsters: {},
+      winner: null,
+      players: {}
+    };
+
+    let peer = null;
+    let hostConn = null;
+    const clientConns = {};
+
+    let mode = "select";
+    let selectedCell = null;
+    let hoverCell = null;
+
+    const gridEl = document.getElementById("grid");
+    const nameInput = document.getElementById("nameInput");
+    const roomInput = document.getElementById("roomInput");
+    const logEl = document.getElementById("log");
+    nameInput.value = state.myName;
+
+    const keyOf = (x, y) => `${x},${y}`;
+    const genCode = () => `D-${Math.floor(100000 + Math.random() * 900000)}`;
+    const peerIdOf = (code) => `ddm-v1-${code.toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
+    const nowTime = () => new Date().toTimeString().slice(0, 8);
+
+    function addLog(text, sys = true, sender = "") {
+      const div = document.createElement("div");
+      if (sys) {
+        div.className = "log-sys";
+        div.textContent = `[${nowTime()}] ${text}`;
+      } else {
+        const b = document.createElement("strong");
+        b.textContent = `${sender}: `;
+        div.appendChild(b);
+        div.appendChild(document.createTextNode(text));
+      }
+      logEl.appendChild(div);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function initBoardState() {
+      state.turn = "P1";
+      state.rolled = false;
+      state.dice = ["-", "-", "-"];
+      state.crests = {
+        P1: { S: 0, M: 0, A: 0, P: 0 },
+        P2: { S: 0, M: 0, A: 0, P: 0 }
+      };
+      state.hp = { P1: 3, P2: 3 };
+      state.dmPos = { P1: [6, 1], P2: [6, 11] };
+      state.dungeon = {
+        [keyOf(6, 1)]: "P1",
+        [keyOf(6, 11)]: "P2"
+      };
+      state.monsters = {};
+      state.winner = null;
+      selectedCell = null;
+      mode = "select";
+    }
+
+    function myRole() {
+      return state.players[state.myId]?.role || "S";
+    }
+
+    function assignRole() {
+      const used = new Set(Object.values(state.players).map((p) => p.role));
+      if (!used.has("P1")) return "P1";
+      if (!used.has("P2")) return "P2";
+      return "S";
+    }
+
+    function broadcastState() {
+      if (!state.isHost) return;
+      const msg = {
+        type: "STATE",
+        data: {
+          turn: state.turn,
+          rolled: state.rolled,
+          dice: state.dice,
+          crests: state.crests,
+          hp: state.hp,
+          dmPos: state.dmPos,
+          dungeon: state.dungeon,
+          monsters: state.monsters,
+          winner: state.winner,
+          players: state.players
+        }
+      };
+      Object.values(clientConns).forEach((c) => c.open && c.send(msg));
+    }
+
+    function broadcastChat(text, sys = true, sender = "") {
+      if (!state.isHost) return;
+      const msg = { type: "CHAT", text, sys, sender };
+      Object.values(clientConns).forEach((c) => c.open && c.send(msg));
+    }
+
+    function shapeCoords(x, y, shapeKey) {
+      return SHAPES[shapeKey].cells.map(([dx, dy]) => [x + dx, y + dy]);
+    }
+
+    function canPlaceShape(coords, role) {
+      let touchesOwn = false;
+      for (const [x, y] of coords) {
+        if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return false;
+        const k = keyOf(x, y);
+        if (state.dungeon[k] || state.monsters[k]) return false;
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dx, dy] of dirs) {
+          if (state.dungeon[keyOf(x + dx, y + dy)] === role) touchesOwn = true;
+        }
+      }
+      return touchesOwn;
+    }
+
+    function isAdjacent(a, b) {
+      return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
+    }
+
+    function handleAction(msg, senderId) {
+      const player = state.players[senderId];
+      if (!player) return;
+      const role = player.role;
+
+      if (msg.type === "ROLL") {
+        if (state.winner || role !== state.turn || state.rolled) return;
+        const d = [0, 1, 2].map(() => CREST_FACES[Math.floor(Math.random() * CREST_FACES.length)]);
+        state.dice = d;
+        state.rolled = true;
+        d.forEach((f) => { state.crests[role][f] += 1; });
+        const txt = `${player.name} tung xúc xắc: ${d.join(" - ")}`;
+        addLog(txt);
+        broadcastChat(txt, true);
+      } else if (msg.type === "PLACE_DUNGEON") {
+        if (state.winner || role !== state.turn) return;
+        const shape = SHAPES[msg.shape];
+        if (!shape || state.crests[role].S < shape.cost) return;
+        const coords = shapeCoords(msg.x, msg.y, msg.shape);
+        if (!canPlaceShape(coords, role)) return;
+        state.crests[role].S -= shape.cost;
+        coords.forEach(([x, y]) => { state.dungeon[keyOf(x, y)] = role; });
+        const txt = `${player.name} mở rộng Dungeon (${msg.shape}).`;
+        addLog(txt);
+        broadcastChat(txt, true);
+      } else if (msg.type === "SUMMON") {
+        if (state.winner || role !== state.turn) return;
+        const def = MONSTERS[msg.monster];
+        const k = keyOf(msg.x, msg.y);
+        if (!def || state.crests[role].S < def.cost) return;
+        if (state.dungeon[k] !== role || state.monsters[k]) return;
+        state.crests[role].S -= def.cost;
+        state.monsters[k] = {
+          owner: role,
+          type: msg.monster,
+          name: def.name,
+          atk: def.atk,
+          def: def.def,
+          hp: def.def
+        };
+        const txt = `${player.name} triệu hồi ${def.name} tại (${msg.x},${msg.y}).`;
+        addLog(txt);
+        broadcastChat(txt, true);
+      } else if (msg.type === "MOVE") {
+        if (state.winner || role !== state.turn || state.crests[role].M < 1) return;
+        const fk = keyOf(msg.fx, msg.fy);
+        const tk = keyOf(msg.tx, msg.ty);
+        const m = state.monsters[fk];
+        if (!m || m.owner !== role || state.monsters[tk] || !isAdjacent([msg.fx, msg.fy], [msg.tx, msg.ty])) return;
+        state.crests[role].M -= 1;
+        state.monsters[tk] = m;
+        delete state.monsters[fk];
+      } else if (msg.type === "ATTACK") {
+        if (state.winner || role !== state.turn || state.crests[role].A < 1) return;
+        const ak = keyOf(msg.ax, msg.ay);
+        const attacker = state.monsters[ak];
+        if (!attacker || attacker.owner !== role) return;
+        const enemy = role === "P1" ? "P2" : "P1";
+        const dm = state.dmPos[enemy];
+
+        if (isAdjacent([msg.ax, msg.ay], dm)) {
+          state.crests[role].A -= 1;
+          state.hp[enemy] -= 1;
+          const txt = `${attacker.name} đánh trúng Dungeon Master ${enemy}! (-1 HP)`;
+          addLog(txt);
+          broadcastChat(txt, true);
+          if (state.hp[enemy] <= 0) {
+            state.winner = role;
+            const winTxt = `${player.name} (${role}) chiến thắng trận đấu!`;
+            addLog(winTxt);
+            broadcastChat(winTxt, true);
+          }
+          return;
+        }
+
+        const tk = keyOf(msg.tx, msg.ty);
+        const target = state.monsters[tk];
+        if (!target || target.owner === role || !isAdjacent([msg.ax, msg.ay], [msg.tx, msg.ty])) return;
+        state.crests[role].A -= 1;
+        target.hp -= attacker.atk;
+        let txt = `${attacker.name} tấn công ${target.name} (${attacker.atk} sát thương).`;
+        if (target.hp <= 0) {
+          delete state.monsters[tk];
+          txt += ` ${target.name} bị tiêu diệt!`;
+        }
+        addLog(txt);
+        broadcastChat(txt, true);
+      } else if (msg.type === "END_TURN") {
+        if (state.winner || role !== state.turn) return;
+        state.turn = role === "P1" ? "P2" : "P1";
+        state.rolled = false;
+        selectedCell = null;
+        mode = "select";
+        const txt = `Đến lượt ${state.turn}.`;
+        addLog(txt);
+        broadcastChat(txt, true);
+      } else if (msg.type === "RESET") {
+        initBoardState();
+        addLog("Bắt đầu ván DDM mới.");
+        broadcastChat("Bắt đầu ván DDM mới.", true);
+      }
+
+      broadcastState();
+      render();
+    }
+
+    function sendCommand(msg) {
+      if (state.isHost) {
+        handleAction(msg, state.myId);
+      } else if (hostConn && hostConn.open) {
+        hostConn.send(msg);
+      }
+    }
+
+    function render() {
+      document.getElementById("roomBadge").textContent = state.roomCode ? `Phòng ${state.roomCode}` : "Chưa có phòng";
+      document.getElementById("roomInput").value = state.roomCode;
+
+      document.getElementById("hpP1").textContent = Math.max(0, state.hp.P1);
+      document.getElementById("hpP2").textContent = Math.max(0, state.hp.P2);
+      document.getElementById("barP1").style.width = `${Math.max(0, state.hp.P1) / 3 * 100}%`;
+      document.getElementById("barP2").style.width = `${Math.max(0, state.hp.P2) / 3 * 100}%`;
+
+      const role = myRole();
+      const isMyTurn = !state.winner && role === state.turn;
+      document.getElementById("turnBanner").textContent = state.winner
+        ? `Thắng: ${state.winner}`
+        : `Lượt: ${state.turn} (Bạn: ${role === "S" ? "Xem" : role})`;
+
+      const c = state.crests[role === "S" ? "P1" : role] || state.crests.P1;
+      document.getElementById("crestsText").textContent = `S:${c.S} | M:${c.M} | A:${c.A} | P:${c.P}`;
+
+      document.getElementById("die1").textContent = state.dice[0];
+      document.getElementById("die2").textContent = state.dice[1];
+      document.getElementById("die3").textContent = state.dice[2];
+
+      document.getElementById("btnRoll").disabled = !isMyTurn || state.rolled;
+      document.getElementById("btnEndTurn").disabled = !isMyTurn;
+      document.getElementById("btnTogglePlace").textContent = mode === "place" ? "Hủy đặt" : "Đặt ô";
+
+      const pEntries = Object.entries(state.players);
+      document.getElementById("playerCount").textContent = pEntries.length;
+      const listEl = document.getElementById("playersList");
+      listEl.innerHTML = "";
+      pEntries.forEach(([id, p]) => {
+        const div = document.createElement("div");
+        div.className = "player-item";
+        div.textContent = id === state.myId ? `${p.name} (bạn)` : p.name;
+        const tag = document.createElement("span");
+        tag.textContent = p.role === "S" ? "Xem" : p.role;
+        div.appendChild(tag);
+        listEl.appendChild(div);
+      });
+
+      const previewSet = new Set();
+      if (mode === "place" && hoverCell && isMyTurn) {
+        const shapeKey = document.getElementById("shapeSelect").value;
+        const coords = shapeCoords(hoverCell[0], hoverCell[1], shapeKey);
+        if (canPlaceShape(coords, role)) {
+          coords.forEach(([x, y]) => previewSet.add(keyOf(x, y)));
+        }
+      }
+
+      gridEl.innerHTML = "";
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+          const k = keyOf(x, y);
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          if (state.dungeon[k] === "P1") cell.classList.add("dungeon-p1");
+          if (state.dungeon[k] === "P2") cell.classList.add("dungeon-p2");
+          if (previewSet.has(k)) cell.classList.add("preview-ok");
+          if (selectedCell && selectedCell[0] === x && selectedCell[1] === y) cell.classList.add("selected");
+
+          if (state.dmPos.P1[0] === x && state.dmPos.P1[1] === y) {
+            cell.innerHTML = `<span class="dm-token owner-p1">DM1</span>`;
+          } else if (state.dmPos.P2[0] === x && state.dmPos.P2[1] === y) {
+            cell.innerHTML = `<span class="dm-token owner-p2">DM2</span>`;
+          } else if (state.monsters[k]) {
+            const m = state.monsters[k];
+            cell.innerHTML = `
+              <span class="monster-name ${m.owner === "P1" ? "owner-p1" : "owner-p2"}">${m.name}</span>
+              <span class="monster-stats">${m.atk}/${m.hp}</span>
+            `;
+          }
+
+          cell.addEventListener("mouseenter", () => { hoverCell = [x, y]; render(); });
+          cell.addEventListener("click", () => onCellClick(x, y));
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+
+    function onCellClick(x, y) {
+      const role = myRole();
+      if (state.winner || role !== state.turn) return;
+      const k = keyOf(x, y);
+
+      if (mode === "place") {
+        sendCommand({ type: "PLACE_DUNGEON", x, y, shape: document.getElementById("shapeSelect").value });
+        mode = "select";
+        return;
+      }
+
+      if (selectedCell) {
+        const [sx, sy] = selectedCell;
+        const sk = keyOf(sx, sy);
+        if (state.monsters[sk]?.owner === role) {
+          const enemy = role === "P1" ? "P2" : "P1";
+          const dm = state.dmPos[enemy];
+          if ((dm[0] === x && dm[1] === y) || (state.monsters[k] && state.monsters[k].owner !== role)) {
+            sendCommand({ type: "ATTACK", ax: sx, ay: sy, tx: x, ty: y });
+            selectedCell = null;
+            return;
+          }
+          if (!state.monsters[k] && isAdjacent([sx, sy], [x, y])) {
+            sendCommand({ type: "MOVE", fx: sx, fy: sy, tx: x, ty: y });
+            selectedCell = null;
+            return;
+          }
+        }
+      }
+
+      selectedCell = [x, y];
+      render();
+    }
+
+    function setConn(text, live = false) {
+      const el = document.getElementById("connBadge");
+      el.textContent = text;
+      el.className = live ? "badge live" : "badge";
+    }
+
+    function cleanup() {
+      if (peer) { peer.destroy(); peer = null; }
+      hostConn = null;
+      Object.keys(clientConns).forEach((k) => delete clientConns[k]);
+    }
+
+    function hostRoom(code) {
+      cleanup();
+      state.roomCode = code;
+      state.isHost = true;
+      state.players = {};
+      initBoardState();
+      window.location.hash = `#${code}`;
+
+      peer = new Peer(peerIdOf(code));
+      peer.on("open", (id) => {
+        state.myId = id;
+        state.players[id] = { name: state.myName, role: "P1" };
+        setConn("Host (P1)", true);
+        addLog(`Đã mở phòng ${code}. Chia sẻ link để bạn bè tham gia.`);
+        render();
+      });
+
+      peer.on("connection", (conn) => {
+        conn.on("open", () => {
+          clientConns[conn.peer] = conn;
+          state.players[conn.peer] = { name: "đang vào...", role: assignRole() };
+          broadcastState();
+          render();
+        });
+        conn.on("data", (msg) => {
+          if (msg.type === "JOIN") {
+            const p = state.players[conn.peer];
+            if (p) p.name = (msg.name || "người chơi").slice(0, 24);
+            addLog(`${p.name} vào phòng (${p.role}).`);
+            broadcastChat(`${p.name} vào phòng (${p.role}).`, true);
+            broadcastState();
+            render();
+          } else if (msg.type === "RENAME") {
+            const p = state.players[conn.peer];
+            if (p) {
+              const old = p.name;
+              p.name = (msg.name || old).slice(0, 24);
+              addLog(`${old} đổi tên thành ${p.name}.`);
+              broadcastState();
+              render();
+            }
+          } else if (msg.type === "CHAT") {
+            const sender = state.players[conn.peer]?.name || "Khách";
+            addLog(msg.text, false, sender);
+            broadcastChat(msg.text, false, sender);
+          } else {
+            handleAction(msg, conn.peer);
+          }
+        });
+        conn.on("close", () => {
+          const p = state.players[conn.peer];
+          if (p) addLog(`${p.name} đã rời phòng.`);
+          delete state.players[conn.peer];
+          delete clientConns[conn.peer];
+          broadcastState();
+          render();
+        });
+      });
+
+      peer.on("error", (err) => {
+        if (err.type === "unavailable-id") joinRoom(code);
+        else setConn("Lỗi mạng", false);
+      });
+    }
+
+    function joinRoom(code) {
+      cleanup();
+      state.roomCode = code;
+      state.isHost = false;
+      window.location.hash = `#${code}`;
+      setConn("Đang nối...", false);
+
+      peer = new Peer();
+      peer.on("open", (id) => {
+        state.myId = id;
+        hostConn = peer.connect(peerIdOf(code));
+        hostConn.on("open", () => {
+          setConn("Đã kết nối", true);
+          hostConn.send({ type: "JOIN", name: state.myName });
+        });
+        hostConn.on("data", (msg) => {
+          if (msg.type === "STATE") { Object.assign(state, msg.data); render(); }
+          else if (msg.type === "CHAT") addLog(msg.text, msg.sys, msg.sender);
+        });
+        hostConn.on("close", () => setConn("Mất kết nối", false));
+      });
+    }
+
+    document.getElementById("btnNewRoom").onclick = () => hostRoom(genCode());
+    document.getElementById("btnJoin").onclick = () => {
+      const code = roomInput.value.trim();
+      if (code) joinRoom(code);
+    };
+    document.getElementById("btnCopyLink").onclick = () => {
+      navigator.clipboard.writeText(window.location.href);
+      addLog("Đã sao chép link mời.");
+    };
+    document.getElementById("btnCopyCode").onclick = () => {
+      if (state.roomCode) navigator.clipboard.writeText(state.roomCode);
+    };
+    document.getElementById("btnSaveName").onclick = () => {
+      const v = nameInput.value.trim();
+      if (!v) return;
+      state.myName = v.slice(0, 24);
+      if (state.isHost && state.players[state.myId]) {
+        state.players[state.myId].name = state.myName;
+        broadcastState();
+        render();
+      } else if (hostConn?.open) {
+        hostConn.send({ type: "RENAME", name: state.myName });
+      }
+    };
+    document.getElementById("btnRoll").onclick = () => sendCommand({ type: "ROLL" });
+    document.getElementById("btnTogglePlace").onclick = () => {
+      mode = mode === "place" ? "select" : "place";
+      render();
+    };
+    document.getElementById("btnSummon").onclick = () => {
+      if (!selectedCell) return addLog("Chọn 1 ô Dungeon của bạn trước khi triệu hồi.");
+      sendCommand({
+        type: "SUMMON",
+        x: selectedCell[0],
+        y: selectedCell[1],
+        monster: document.getElementById("monsterSelect").value
+      });
+    };
+    document.getElementById("btnEndTurn").onclick = () => sendCommand({ type: "END_TURN" });
+    document.getElementById("btnReset").onclick = () => sendCommand({ type: "RESET" });
+
+    function sendChat() {
+      const text = document.getElementById("chatInput").value.trim();
+      if (!text) return;
+      document.getElementById("chatInput").value = "";
+      if (state.isHost) {
+        addLog(text, false, state.myName);
+        broadcastChat(text, false, state.myName);
+      } else if (hostConn?.open) {
+        hostConn.send({ type: "CHAT", text });
+      }
+    }
+    document.getElementById("btnSendChat").onclick = sendChat;
+    document.getElementById("chatInput").onkeydown = (e) => e.key === "Enter" && sendChat();
+
+    const hashCode = window.location.hash.replace(/^#/, "").trim();
+    if (hashCode) joinRoom(hashCode);
+    else hostRoom(genCode());
+  </script>
+</body>
+</html>
